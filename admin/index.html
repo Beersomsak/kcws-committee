@@ -164,13 +164,20 @@
   .ck-pick label { display: flex; gap: 10px; align-items: center; padding: 8px 12px; min-height: 44px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
   .ck-pick label > span:last-child { min-width: 0; }
   .ck-pick input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--navy); }
-  .ck-ref svg.ic { width: 15px; height: 15px; color: var(--gold); }
+  .ck-ref svg.ic { width: 15px; height: 15px; color: var(--gold); flex: none; }
+  .ck-ref { border-radius: 14px; max-width: 100%; }
+  .ck-ref span { min-width: 0; overflow-wrap: anywhere; }
+  .ck-owners { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ck-owner { display: inline-flex; gap: 4px; align-items: center; min-height: 34px; padding: 0 4px 0 12px; border-radius: 999px; background: #eef4ff; color: var(--navy); font-size: 13.5px; overflow-wrap: anywhere; }
+  .ck-owner button { border: 0; background: none; color: var(--bad); min-width: 32px; min-height: 32px; cursor: pointer; }
+  .ck-ownerbox { display: grid; gap: 6px; }
+  .ck-add { display: flex; gap: 8px; }
+  .ck-add input { flex: 1; min-width: 0; }
+  .ck-line { margin-top: 12px; }
   .ck-miss { font-size: 13px; color: var(--bad); }
   .ck-sum { display: grid; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
   .ck-sum a { color: var(--navy); overflow-wrap: anywhere; }
-  .ck-sum .st { justify-self: start; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; background: #eef1f7; color: var(--muted); }
-  .ck-sum .st[data-v=yes] { background: var(--ok-l); color: var(--ok); }
-  .ck-sum .st[data-v=no] { background: var(--bad-l); color: var(--bad); }
+  .ck-sum .ck-item > div { flex: 1; }
   @media (max-width: 480px) { .ck-row { grid-template-columns: 1fr; gap: 8px; } .ck-btns button { flex: 1; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .two textarea { min-height: 112px; }
@@ -579,17 +586,23 @@ var views = {
   },
 
   report: function () {
-    var head = ['ตัวชี้วัด', 'ระดับ', 'สถานะ', 'เกณฑ์ระดับ 5', 'หลักฐานที่มี', 'บันทึกการตรวจสอบ', 'สิ่งที่ต้องเพิ่มเติม', 'BP', 'หลักฐาน', 'กรรมการเห็น'];
+    var head = ['ตัวชี้วัด', 'ระดับ', 'สถานะ', 'เกณฑ์ระดับ 5', 'หลักฐานที่จับคู่โฟลเดอร์', 'บันทึกการตรวจสอบ', 'สิ่งที่ต้องเพิ่มเติม', 'BP', 'หลักฐาน', 'กรรมการเห็น'];
     function tally(x, list, prefix) {
       var items = (RUBRIC[x.id] || {})[list] || [], c = {};
       try { c = JSON.parse(x.checks || '{}') || {}; } catch (e) {}
       return items.filter(function (t) { return c[checkKey(prefix, t)] === 'yes'; }).length + ' / ' + items.length;
     }
+    function matched(x) {
+      var items = (RUBRIC[x.id] || {}).ev || [], p = {}, folders = numberedFolders(x.id);
+      if (!folders) return '-';
+      try { p = JSON.parse(x.picks || '{}') || {}; } catch (e) {}
+      return items.filter(function (t) { return pickedFolders(folders, p, t).length; }).length + ' / ' + items.length;
+    }
     var rows = data.indicators.map(function (x) {
       var b = data.bp.filter(function (y) { return y.id === x.id; })[0];
       var ev = evidenceOf(x.id);
       var seen = ev.filter(function (e) { return e.public === 'yes'; }).length + (b && b.status === 'มี' && b.public === 'yes' ? 1 : 0);
-      return [x.id + ' ' + x.name, x.level || '-', x.status, tally(x, 'req', 'r'), tally(x, 'ev', 'e'), x.note, x.gap, b ? b.status : '-', ev.length + ' ลิงก์', seen ? '✓ ' + seen + ' ลิงก์' : '✗ ยังไม่มี'];
+      return [x.id + ' ' + x.name, x.level || '-', x.status, tally(x, 'req', 'r'), matched(x), x.note, x.gap, b ? b.status : '-', ev.length + ' ลิงก์', seen ? '✓ ' + seen + ' ลิงก์' : '✗ ยังไม่มี'];
     });
     return [
       h('h2', {}, 'รายงานผลการประเมินตนเอง 16 ตัวชี้วัด'),
@@ -887,55 +900,133 @@ function pickedFolders(folders, picks, text) {
   return folders.filter(function (f) { return ids.indexOf(f.id) >= 0 && /^https:\/\//.test(f.url); });
 }
 
-// Read-only links under an evidence item to the folders an admin matched with it.
-function evidenceChips(id, text, get, painters) {
-  var folders = numberedFolders(id);
-  if (!folders || !folders.length) return null;
-  var chips = h('span', { class: 'ck-refs' });
+function folderLabel(f) { return 'โฟลเดอร์ ' + f.no + ' ' + f.name; }
+
+// The folders an admin matched with one evidence item, shown by name.
+function folderLinks(id, text, get, painters) {
+  var box = h('span', { class: 'ck-refs' });
   function paint() {
+    var folders = numberedFolders(id);
+    box.textContent = '';
+    if (!folders) return;
     var found = pickedFolders(folders, get(), text);
-    chips.textContent = '';
-    if (!found.length) chips.appendChild(h('span', { class: 'ck-miss' }, 'ยังไม่ได้เลือกโฟลเดอร์'));
+    if (!found.length) box.appendChild(h('span', { class: 'ck-miss' }, 'ยังไม่ได้เลือกโฟลเดอร์'));
     found.forEach(function (f) {
-      chips.appendChild(h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full },
-        icon('folder'), 'โฟลเดอร์ ' + f.no));
+      box.appendChild(h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full },
+        icon('folder'), h('span', {}, folderLabel(f))));
     });
   }
   paint();
   painters.push(paint);
-  return chips;
+  return box;
 }
 
-function evidenceSummary(id, items, getChecks, getPicks) {
-  var box = h('div', { class: 'ck' });
+function evidenceList(id, items, getPicks, painters) {
+  return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'หลักฐานที่กรรมการดู'), h('span', {}, items.length + ' ข้อ')),
+    items.map(function (t, i) {
+      return h('div', { class: 'ck-sum' }, h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)),
+        h('div', {}, t, folderLinks(id, t, getPicks, painters))));
+    }));
+}
+
+function ownerField(get, set) {
+  var chips = h('span', { class: 'ck-owners' });
+  function names() { return get().split('\n').filter(Boolean); }
   function paint() {
-    var folders = numberedFolders(id);
-    box.textContent = '';
-    box.hidden = !folders || !folders.length;
-    if (box.hidden) return;
-    var c = getChecks(), picks = getPicks(), picked = 0, yes = 0;
-    var rows = items.map(function (t, i) {
-      var found = pickedFolders(folders, picks, t);
-      if (found.length) picked++;
-      var v = c[checkKey('e', t)] || '';
-      if (v === 'yes') yes++;
-      return h('div', { class: 'ck-sum' },
-        h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {},
-          h('b', {}, t),
-          found.length ? found.map(function (f) {
-            return h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '→ โฟลเดอร์ ' + f.no + ' ' + f.name);
-          }) : h('span', { class: 'ck-miss' }, '→ ยังไม่ได้เลือกโฟลเดอร์'),
-          h('span', { class: 'st', 'data-v': v }, v === 'yes' ? '✓ มี' : v === 'no' ? '✕ ไม่มี' : 'ยังไม่ได้ตรวจ'))));
+    chips.textContent = '';
+    names().forEach(function (name, i) {
+      chips.appendChild(h('span', { class: 'ck-owner' }, name, canEdit() && h('button', { type: 'button', 'aria-label': 'ลบ ' + name, onclick: function () {
+        var list = names(); list.splice(i, 1); set(list.join('\n')); paint();
+      } }, '✕')));
     });
-    [h('div', { class: 'ck-head' }, h('b', {}, 'สรุปหลักฐานสำหรับกรรมการ'),
-      h('span', {}, 'เลือกโฟลเดอร์แล้ว ' + picked + ' / ' + items.length + ' ข้อ · ติ๊กว่ามีแล้ว ' + yes + ' ข้อ'))]
-      .concat(rows).forEach(function (n) { box.appendChild(n); });
+    if (!chips.firstChild && !canEdit()) chips.appendChild(h('span', { class: 'muted' }, 'ยังไม่ระบุ'));
   }
   paint();
-  return { el: box, paint: paint };
+  var input = h('input', { type: 'text', placeholder: 'พิมพ์ชื่อ', 'aria-label': 'เพิ่มผู้รับผิดชอบ' });
+  function add() {
+    var name = input.value.trim();
+    if (!name) return;
+    var list = names();
+    if (list.indexOf(name) < 0) list.push(name);
+    if (list.join('\n').length > 500) return toast('รายชื่อยาวเกินไป', false);
+    set(list.join('\n')); input.value = ''; paint();
+  }
+  input.onchange = add;
+  input.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } };
+  return h('div', { class: 'f ck-ownerbox' }, h('span', {}, 'ผู้รับผิดชอบ'), chips,
+    canEdit() && h('div', { class: 'ck-add' }, input, h('button', { type: 'button', class: 'btn', onclick: add }, 'เพิ่มชื่อ')));
 }
 
-function checkList(title, prefix, items, get, set, refs) {
+// Built once per page view: only the folder links and the count repaint, so typing is never interrupted.
+function evidenceSummary(id, items, getPicks, painters, notes) {
+  var count = h('span', {});
+  function paint() {
+    var folders = numberedFolders(id);
+    if (!folders) { count.textContent = ''; return; }
+    var picks = getPicks();
+    var n = items.filter(function (t) { return pickedFolders(folders, picks, t).length; }).length;
+    count.textContent = 'เลือกโฟลเดอร์แล้ว ' + n + ' / ' + items.length + ' ข้อ';
+  }
+  paint();
+  painters.push(paint);
+  return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'สรุปหลักฐานสำหรับกรรมการ'), count),
+    items.map(function (t, i) {
+      var key = checkKey('e', t);
+      function box(field, label) {
+        var el = h('textarea', { value: notes.get(key, field), disabled: !canEdit(), maxlength: '1500', rows: '2', 'aria-label': label + ' ข้อ ' + (i + 1) });
+        el.oninput = function () { notes.set(key, field, el.value); };
+        return h('label', { class: 'f' }, label, el);
+      }
+      return h('div', { class: 'ck-sum' }, h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {},
+        h('b', {}, t),
+        folderLinks(id, t, getPicks, painters),
+        box('note', 'บันทึกรายละเอียดการตรวจสอบ'),
+        box('gap', 'สิ่งที่ต้องเพิ่มเติม'),
+        ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }))));
+    }));
+}
+
+function copyText(text, done) {
+  function fallback() {
+    var area = h('textarea', { value: text, readonly: true, style: 'position:fixed;top:0;left:0;opacity:0' });
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    area.remove();
+    done(ok);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+  else fallback();
+}
+
+// Plain text for pasting into LINE. Empty fields are left out.
+function lineReport(x, items, val, getPicks, notes) {
+  var lines = [x.id + ' ' + x.name];
+  var head = [val('level') && 'ระดับ ' + val('level'), val('status')].filter(Boolean).join(' · ');
+  if (head) lines.push(head);
+  lines.push('', 'หลักฐานที่กรรมการดู');
+  var folders = numberedFolders(x.id) || [], picks = getPicks();
+  items.forEach(function (t, i) {
+    var key = checkKey('e', t);
+    lines.push('', (i + 1) + ') ' + t);
+    var found = pickedFolders(folders, picks, t);
+    if (found.length) found.forEach(function (f) { lines.push('📁 ' + folderLabel(f)); });
+    else if (folders.length) lines.push('📁 ยังไม่ได้เลือกโฟลเดอร์');
+    var note = notes.get(key, 'note').trim(), gap = notes.get(key, 'gap').trim();
+    var owners = notes.get(key, 'owner').split('\n').filter(Boolean).join(', ');
+    if (note) lines.push('ตรวจสอบ: ' + note);
+    if (gap) lines.push('ต้องเพิ่มเติม: ' + gap);
+    if (owners) lines.push('ผู้รับผิดชอบ: ' + owners);
+  });
+  if (val('note').trim()) lines.push('', 'บันทึกภาพรวม: ' + val('note').trim());
+  if (val('gap').trim()) lines.push('', 'ต้องเพิ่มเติมภาพรวม: ' + val('gap').trim());
+  var f = data.folders && data.folders[x.id];
+  if (f && f.url) lines.push('', 'โฟลเดอร์หลักฐาน: ' + f.url);
+  return lines.join('\n');
+}
+
+function checkList(title, prefix, items, get, set) {
   var count = h('span', {});
   function tally() {
     var c = get(), yes = 0;
@@ -943,7 +1034,7 @@ function checkList(title, prefix, items, get, set, refs) {
     count.textContent = 'มีแล้ว ' + yes + ' / ' + items.length;
   }
   var box = h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, title), count),
-    items.map(function (t, i) {
+    items.map(function (t) {
       var key = checkKey(prefix, t), row;
       var btns = [['yes', '✓ มี'], ['no', '✕ ไม่มี']].map(function (o) {
         return h('button', { type: 'button', class: o[0], 'data-v': o[0], disabled: !canEdit(), onclick: function () {
@@ -957,7 +1048,7 @@ function checkList(title, prefix, items, get, set, refs) {
         row.setAttribute('data-v', v);
         btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
       }
-      row = h('div', { class: 'ck-row' }, refs ? h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, t, refs(i))) : h('div', {}, t), h('div', { class: 'ck-btns' }, btns));
+      row = h('div', { class: 'ck-row' }, h('div', {}, t), h('div', { class: 'ck-btns' }, btns));
       paint();
       return row;
     }));
@@ -1084,20 +1175,38 @@ views.eval = function () {
   function setChecks(c) {
     draft.checks = Object.keys(c).length ? JSON.stringify(c) : '';
     mark();
-    summary.paint();
   }
   var rub = RUBRIC[x.id] || { req: [], ev: [] };
   function getPicks() {
     try { return JSON.parse(val('picks') || '{}') || {}; } catch (e) { return {}; }
   }
-  var chipPainters = [];
+  var painters = [];
   function setPicks(p) {
     draft.picks = Object.keys(p).length ? JSON.stringify(p) : '';
     mark();
-    chipPainters.forEach(function (paint) { paint(); });
-    summary.paint();
+    painters.forEach(function (paint) { paint(); });
   }
-  var summary = evidenceSummary(x.id, rub.ev, getChecks, getPicks);
+  function parseNotes(s) {
+    try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; }
+  }
+  // draft.itemNotes holds only the fields edited here; the server merges them into the stored notes.
+  var notes = {
+    get: function (key, field) {
+      var d = parseNotes(draft.itemNotes)[key];
+      if (d && field in d) return d[field];
+      return (parseNotes(x.itemNotes)[key] || {})[field] || '';
+    },
+    set: function (key, field, value) {
+      var d = parseNotes(draft.itemNotes);
+      (d[key] = d[key] || {})[field] = value;
+      if (value === ((parseNotes(x.itemNotes)[key] || {})[field] || '')) {
+        delete d[key][field];
+        if (!Object.keys(d[key]).length) delete d[key];
+      }
+      if (Object.keys(d).length) draft.itemNotes = JSON.stringify(d); else delete draft.itemNotes;
+      mark();
+    }
+  };
   mark();
   return [
     h('h2', {}, 'บันทึกผลการประเมินตัวชี้วัด'),
@@ -1108,11 +1217,17 @@ views.eval = function () {
       h('h3', {}, icon('edit'), x.id + ' ' + x.name),
       levels,
       checkList('เกณฑ์ระดับ 5 ต้องมีครบทุกข้อ', 'r', rub.req, getChecks, setChecks),
-      checkList('หลักฐานที่กรรมการดู', 'e', rub.ev, getChecks, setChecks, function (i) { return evidenceChips(x.id, rub.ev[i], getPicks, chipPainters); }),
+      evidenceList(x.id, rub.ev, getPicks, painters),
       folderList(x.id, rub.ev, getPicks, setPicks),
-      summary.el,
+      evidenceSummary(x.id, rub.ev, getPicks, painters, notes),
       area('status', 'สถานะความพร้อม', 'select', ['พร้อม', 'ต้องเติม', 'เร่งด่วน']),
-      h('div', { class: 'two' }, area('note', 'บันทึกรายละเอียดการตรวจสอบ'), area('gap', 'สิ่งที่ต้องเพิ่มเติม')),
+      h('div', { class: 'two' }, area('note', 'บันทึกภาพรวมทั้งตัวชี้วัด'), area('gap', 'สิ่งที่ต้องเพิ่มเติมภาพรวม')),
+      h('div', { class: 'ck-line no-print' }, h('button', { type: 'button', class: 'btn', onclick: function () {
+        copyText(lineReport(x, rub.ev, val, getPicks, notes), function (ok) {
+          if (!ok) return toast('คัดลอกไม่ได้ ลองอีกครั้ง', false);
+          toast(note.textContent ? 'คัดลอกแล้ว (ยังไม่ได้กดบันทึก)' : 'คัดลอกแล้ว ไปวางใน LINE ได้เลย', true);
+        });
+      } }, 'คัดลอกส่ง LINE ให้ผู้บริหาร')),
       canEdit() && h('div', { class: 'savebar no-print' }, saveBtn, note),
       lastEdit('indicators', x.id))
   ];
