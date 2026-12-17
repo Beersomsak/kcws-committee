@@ -464,7 +464,7 @@ function field(table, row, key, label, kind, options) {
 }
 
 function publicBox(table, row) {
-  if (!isAdmin() || window.ACCOUNT_MODE) return null;
+  if (!isAdmin()) return null;
   var box = h('input', { type: 'checkbox', checked: row.public === 'yes',
     onchange: function () {
       var want = box.checked;
@@ -859,9 +859,8 @@ views.share = function () {
             ? [linkRow('ลิงก์หลัก (GitHub)', share.pages + '#k=' + share.token),
                linkRow('ลิงก์สำรอง (Google)', share.url + '?k=' + share.token)]
             : h('p', { class: 'muted' }, 'ยังไม่ได้ติดตั้งหน้ากรรมการ'),
-          !window.ACCOUNT_MODE && h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
-        : !window.ACCOUNT_MODE && h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold')),
-      window.ACCOUNT_MODE && h('p', { class: 'muted' }, 'เปิด ปิด หรือเปลี่ยนลิงก์ ทำในเว็บครู (login ด้วย Google)')),
+          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
+        : h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold'))),
     h('div', { class: 'card' },
       h('b', {}, 'กรรมการเห็น'),
       h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
