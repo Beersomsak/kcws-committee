@@ -148,6 +148,20 @@
   .ck-link svg.ic { color: var(--gold); }
   .ck-link.main { font-weight: 600; }
   .ck-none { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .ck-no { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 9px; background: var(--navy); color: #fff; font-size: 13px; font-weight: 600; flex: none; }
+  .ck-item { display: flex; gap: 10px; align-items: flex-start; }
+  .ck-item > div { display: grid; gap: 6px; min-width: 0; }
+  .ck-refs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ck-ref { display: inline-flex; gap: 5px; align-items: center; min-height: 32px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid #c8d6ee; background: #fff; color: var(--navy); font-size: 13px; text-decoration: none; }
+  .ck-ref:hover { background: #eef4ff; }
+  .ck-ref.near { border-style: dashed; color: var(--muted); }
+  .ck-ref svg.ic { width: 15px; height: 15px; color: var(--gold); }
+  .ck-miss { font-size: 13px; color: var(--bad); }
+  .ck-sum { display: grid; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
+  .ck-sum a { color: var(--navy); overflow-wrap: anywhere; }
+  .ck-sum .st { justify-self: start; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; background: #eef1f7; color: var(--muted); }
+  .ck-sum .st[data-v=yes] { background: var(--ok-l); color: var(--ok); }
+  .ck-sum .st[data-v=no] { background: var(--bad-l); color: var(--bad); }
   @media (max-width: 480px) { .ck-row { grid-template-columns: 1fr; gap: 8px; } .ck-btns button { flex: 1; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .two textarea { min-height: 112px; }
@@ -846,7 +860,98 @@ function checkKey(prefix, text) {
   return prefix + n.toString(36);
 }
 
-function checkList(title, prefix, items, get, set) {
+// Which evidence subfolders answer each evidence item, in the order of RUBRIC[id].ev.
+// A number is the number at the start of the folder name, '~n' is a partial match, and any other
+// string is text to look for in the folder name (2.9 and 2.10 have unnumbered folders).
+var EVMAP = {
+  '1.1': [[11], [12], ['~1'], [3], ['~1'], [4], [8], [10], [6, 9], [7]],
+  '1.2': [[1], [7], ['~1'], [], [4], [6], [2, 5], [3]],
+  '1.3': [[8], [], [10], [6], [7, 9, 11], [4, 12], [2, 5, 13], [3]],
+  '2.1': [[1], [2], [10], [6], [7], [9], [8]],
+  '2.2': [[1], [2], [9], [10], [8], [7]],
+  '2.3': [[1], [2], [3], [4], [8], [9, 7], [5, 12], [10]],
+  '2.4': [[1], [2], [3], [4], [10], [11, 6], [5]],
+  '2.5': [[2], [9, 11], [4], [10], [3, 12], [6]],
+  '2.6': [[2], [12], [13], [14], [11, 16], [8, 17], [15], [3, 18]],
+  '2.7': [[10], [11], [12], [13], [14], [3, 15, 16, 17], [6]],
+  '2.8': [[2], [10], [11, 4], [12], [13], [14], [3, 9, 15]],
+  '2.9': [['แผนปฏิบัติการ'], ['รายงานระบบดูแล', 'รายงานการเยี่ยมบ้าน'], ['ระบบข้อมูลสารสนเทศ'], ['การจัดสรรทรัพยากร'], ['รายงานโครงการ'], ['Best Practice']],
+  '2.10': [['แผนปฏิบัติการ'], ['ประชุมของคณะกรรมการสถานศึกษา'], ['ประชุมที่เกี่ยวข้อง', 'ผู้ปกครองในชั้นเรียน'], ['ความพึงพอใจ'], ['สารสนเทศเครือข่าย'], ['รายงานโครงการ'], ['แบบอย่างที่ดี']],
+  '3.1': [[1], [2], [3], [4], [5], [6], [7], [9]],
+  '3.2': [[1], [2], [3], [4], [5], [7]],
+  '3.3': [[1], [2], [3], [4], [5], [6], [7], [9]],
+};
+
+// Subfolders with the number shown on the page: the one in the folder name, else its position.
+function numberedFolders(id) {
+  var f = data.folders && data.folders[id];
+  if (!f || !f.items) return null;
+  return f.items.map(function (s, i) {
+    var m = /^\s*(\d+)\s*\.?\s*/.exec(s.name);
+    return { no: m ? +m[1] : i + 1, numbered: !!m, name: s.name.replace(/^\s*(\d+\s*\.?|-)\s*/, ''), full: s.name, url: s.url };
+  });
+}
+
+function matchesFor(id, index, folders) {
+  var out = [];
+  (((EVMAP[id] || [])[index]) || []).forEach(function (rule) {
+    var near = typeof rule === 'string' && rule.charAt(0) === '~';
+    var no = near ? +rule.slice(1) : rule;
+    folders.forEach(function (f) {
+      var hit = typeof no === 'number' ? f.numbered && f.no === no : f.full.indexOf(no) >= 0;
+      if (hit && !out.some(function (o) { return o.f === f; })) out.push({ f: f, near: near });
+    });
+  });
+  return out;
+}
+
+function evidenceRefs(id, index) {
+  var folders = numberedFolders(id);
+  if (!folders || !folders.length) return null;
+  var found = matchesFor(id, index, folders);
+  if (!found.length) return h('span', { class: 'ck-miss' }, 'ยังไม่มีโฟลเดอร์ที่ตรงกับข้อนี้');
+  return h('span', { class: 'ck-refs' }, found.map(function (o) {
+    if (!/^https:\/\//.test(o.f.url)) return null;
+    return h('a', { class: 'ck-ref' + (o.near ? ' near' : ''), href: o.f.url, target: '_blank', rel: 'noopener noreferrer', title: o.f.full },
+      icon('folder'), 'โฟลเดอร์ ' + o.f.no + (o.near ? ' (ใกล้เคียง)' : ''));
+  }));
+}
+
+function evidenceSummary(id, items, get) {
+  var box = h('div', { class: 'ck' });
+  function paint() {
+    var folders = numberedFolders(id);
+    box.textContent = '';
+    box.hidden = !folders || !folders.length;
+    if (box.hidden) return;
+    var c = get(), matched = 0, yes = 0, used = [];
+    var rows = items.map(function (t, i) {
+      var found = matchesFor(id, i, folders);
+      if (found.some(function (o) { return !o.near; })) matched++;
+      found.forEach(function (o) { used.push(o.f); });
+      var v = c[checkKey('e', t)] || '';
+      if (v === 'yes') yes++;
+      return h('div', { class: 'ck-sum' },
+        h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {},
+          h('b', {}, t),
+          found.length ? found.map(function (o) {
+            return h('a', { href: /^https:\/\//.test(o.f.url) ? o.f.url : null, target: '_blank', rel: 'noopener noreferrer' },
+              '→ โฟลเดอร์ ' + o.f.no + ' ' + o.f.name + (o.near ? ' (ใกล้เคียง)' : ''));
+          }) : h('span', { class: 'ck-miss' }, '→ ยังไม่มีโฟลเดอร์ที่ตรง'),
+          h('span', { class: 'st', 'data-v': v }, v === 'yes' ? '✓ มี' : v === 'no' ? '✕ ไม่มี' : 'ยังไม่ได้ตรวจ'))));
+    });
+    var rest = folders.filter(function (f) { return used.indexOf(f) < 0; });
+    [h('div', { class: 'ck-head' }, h('b', {}, 'สรุปหลักฐานสำหรับกรรมการ'),
+      h('span', {}, 'มีโฟลเดอร์ตรง ' + matched + ' / ' + items.length + ' ข้อ · ติ๊กว่ามีแล้ว ' + yes + ' ข้อ'))]
+      .concat(rows, rest.length ? [h('div', { class: 'ck-sum' }, h('b', {}, 'โฟลเดอร์ประกอบอื่น'),
+        h('span', { class: 'muted' }, rest.map(function (f) { return f.no + ' ' + f.name; }).join(' · ')))] : [])
+      .forEach(function (n) { box.appendChild(n); });
+  }
+  paint();
+  return { el: box, paint: paint };
+}
+
+function checkList(title, prefix, items, get, set, refs) {
   var count = h('span', {});
   function tally() {
     var c = get(), yes = 0;
@@ -854,7 +959,7 @@ function checkList(title, prefix, items, get, set) {
     count.textContent = 'มีแล้ว ' + yes + ' / ' + items.length;
   }
   var box = h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, title), count),
-    items.map(function (t) {
+    items.map(function (t, i) {
       var key = checkKey(prefix, t), row;
       var btns = [['yes', '✓ มี'], ['no', '✕ ไม่มี']].map(function (o) {
         return h('button', { type: 'button', class: o[0], 'data-v': o[0], disabled: !canEdit(), onclick: function () {
@@ -868,7 +973,7 @@ function checkList(title, prefix, items, get, set) {
         row.setAttribute('data-v', v);
         btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
       }
-      row = h('div', { class: 'ck-row' }, h('div', {}, t), h('div', { class: 'ck-btns' }, btns));
+      row = h('div', { class: 'ck-row' }, refs ? h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, t, refs(i))) : h('div', {}, t), h('div', { class: 'ck-btns' }, btns));
       paint();
       return row;
     }));
@@ -879,13 +984,14 @@ function checkList(title, prefix, items, get, set) {
 function folderList(id) {
   var f = data.folders && data.folders[id];
   if (!f) return null;
-  function link(url, label, main) {
+  function link(url, label, no) {
     if (!/^https:\/\//.test(url)) return null;
-    return h('a', { class: 'ck-link' + (main ? ' main' : ''), href: url, target: '_blank', rel: 'noopener noreferrer' }, icon('folder'), label);
+    return h('a', { class: 'ck-link' + (no === undefined ? ' main' : ''), href: url, target: '_blank', rel: 'noopener noreferrer' },
+      no === undefined ? icon('folder') : h('span', { class: 'ck-no' }, String(no)), label);
   }
   return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'โฟลเดอร์หลักฐาน')),
-    link(f.url, 'เปิดโฟลเดอร์ตัวชี้วัด ' + id, true),
-    f.items ? f.items.map(function (s) { return link(s.url, s.name); })
+    link(f.url, 'เปิดโฟลเดอร์ตัวชี้วัด ' + id),
+    f.items ? numberedFolders(id).map(function (s) { return link(s.url, s.name, s.no); })
       : h('div', { class: 'ck-none muted' }, 'โหลดรายชื่อโฟลเดอร์ย่อยไม่ได้ กดเปิดโฟลเดอร์ตัวชี้วัดด้านบน'),
     f.items && !f.items.length && h('div', { class: 'ck-none muted' }, 'ไม่มีโฟลเดอร์ย่อย กดเปิดดูไฟล์ในโฟลเดอร์ตัวชี้วัดด้านบน'));
 }
@@ -968,8 +1074,10 @@ views.eval = function () {
   function setChecks(c) {
     draft.checks = Object.keys(c).length ? JSON.stringify(c) : '';
     mark();
+    summary.paint();
   }
   var rub = RUBRIC[x.id] || { req: [], ev: [] };
+  var summary = evidenceSummary(x.id, rub.ev, getChecks);
   mark();
   var ev = evidenceOf(x.id);
   return [
@@ -981,8 +1089,9 @@ views.eval = function () {
       h('h3', {}, icon('edit'), x.id + ' ' + x.name),
       levels,
       checkList('เกณฑ์ระดับ 5 ต้องมีครบทุกข้อ', 'r', rub.req, getChecks, setChecks),
-      checkList('หลักฐานที่กรรมการดู', 'e', rub.ev, getChecks, setChecks),
+      checkList('หลักฐานที่กรรมการดู', 'e', rub.ev, getChecks, setChecks, function (i) { return evidenceRefs(x.id, i); }),
       folderList(x.id),
+      summary.el,
       area('status', 'สถานะความพร้อม', 'select', ['พร้อม', 'ต้องเติม', 'เร่งด่วน']),
       h('div', { class: 'two' }, area('note', 'บันทึกรายละเอียดการตรวจสอบ'), area('gap', 'สิ่งที่ต้องเพิ่มเติม')),
       canEdit() && h('div', { class: 'savebar no-print' }, saveBtn, note),
