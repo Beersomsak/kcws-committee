@@ -1014,6 +1014,27 @@ views.access = function () {
       } }, 'สร้างบัญชี')))];
 };
 
+views.mypass = function () {
+  function input(label, auto) { return h('input', { type: 'password', autocomplete: auto, 'aria-label': label }); }
+  var old = input('รหัสผ่านเดิม', 'current-password'), p1 = input('รหัสผ่านใหม่', 'new-password'), p2 = input('พิมพ์รหัสผ่านใหม่อีกครั้ง', 'new-password');
+  var btn = h('button', { class: 'btn gold', onclick: function () {
+    if (!old.value) return toast('ใส่รหัสผ่านเดิม', false);
+    if (p1.value.length < 12) return toast('รหัสผ่านใหม่ต้องยาวอย่างน้อย 12 ตัว', false);
+    if (p1.value !== p2.value) return toast('รหัสใหม่สองช่องไม่ตรงกัน', false);
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (t) { window.setToken(t); old.value = p1.value = p2.value = ''; btn.disabled = false; toast('เปลี่ยนรหัสผ่านแล้ว', true); })
+      .withFailureHandler(function (e) { btn.disabled = false; toast(String(e && e.message || e), false); })
+      .changeMyPassword(old.value, p1.value);
+  } }, 'เปลี่ยนรหัสผ่าน');
+  return [h('h2', {}, 'เปลี่ยนรหัสผ่านของฉัน'),
+    h('div', { class: 'card item' },
+      h('div', { class: 'muted' }, 'เปลี่ยนแล้ว เครื่องอื่นที่ login บัญชีนี้ค้างไว้จะหลุด'),
+      h('label', { class: 'f' }, 'รหัสผ่านเดิม', old),
+      h('div', { class: 'row2' }, h('label', { class: 'f' }, 'รหัสผ่านใหม่ (12 ตัวขึ้นไป)', p1), h('label', { class: 'f' }, 'พิมพ์อีกครั้ง', p2)),
+      h('div', {}, btn))];
+};
+
 views.school = function () {
   var fields = [['director', 'ผู้อำนวยการ'], ['address', 'ที่อยู่'], ['phone', 'โทรศัพท์'], ['website', 'เว็บไซต์'], ['motto', 'วิสัยทัศน์ / คำขวัญ']];
   return [h('h2', {}, 'ข้อมูลสถานศึกษา'),
@@ -1083,7 +1104,7 @@ function render() {
   document.getElementById('nav').replaceChildren(
     h('div', { class: 'brand' }, h('img', { src: LOGO, alt: 'ตราโรงเรียนกุดชุมวิทยาคม' }),
       h('b', {}, 'โรงเรียนกุดชุมวิทยาคม'), h('small', {}, 'งานประกันคุณภาพการศึกษา')),
-    ...PAGES.concat(!isAdmin() ? [] : window.ACCOUNT_MODE ? ADMIN_PAGES.slice(2) : ADMIN_PAGES).map(function (p) {
+    ...PAGES.concat(!isAdmin() ? [] : window.ACCOUNT_MODE ? ADMIN_PAGES.slice(2) : ADMIN_PAGES, window.ACCOUNT_MODE ? [['บัญชีของฉัน'], ['mypass', 'เปลี่ยนรหัสผ่านของฉัน', 'edit']] : []).map(function (p) {
       if (p.length === 1) return h('div', { class: 'sec' }, p[0]);
       var on = p[0] === page || (page === 'eval' && p[0] === 's' + evalId.split('.')[0]);
       return h('button', { class: on ? 'on' : null, onclick: function () { go(p[0]); } }, icon(p[2]), p[1]);
