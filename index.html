@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>โรงเรียนกุดชุมวิทยาคม · การประเมินคุณภาพภายนอก</title>
+<style>
+body{margin:0;font-family:"Sarabun","Leelawadee UI",sans-serif;background:#eef3fa;color:#14233a;line-height:1.6}
+.w{max-width:900px;margin:auto;padding:14px}
+header{background:#0c447c;border-bottom:3px solid #fac775;border-radius:14px;padding:14px 18px;color:#e6f1fb}
+header b{font-size:20px;display:block}header small{color:#b5d4f4}
+h2{font-size:18px;color:#042c53;margin:24px 0 10px}
+.c{background:#fff;border:1px solid #dbe5f3;border-radius:14px;padding:12px 14px;margin:10px 0}
+.n{background:#042c53;color:#fac775;border-radius:8px;padding:1px 9px;font-weight:600;margin-right:8px}
+.l{display:inline-block;background:#e1f5ee;color:#085041;border-radius:999px;padding:1px 10px;font-size:13px;margin-left:6px}
+a{color:#185fa5;display:block;margin-top:6px;overflow-wrap:anywhere}
+.m{color:#5b6b82;margin-top:6px}
+button{font:inherit;margin-top:10px;padding:8px 16px;border:0;border-radius:10px;background:#fac775;color:#042c53;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="w">
+<header><b>โรงเรียนกุดชุมวิทยาคม</b><small>ข้อมูลประกอบการประเมินคุณภาพภายนอก (สมศ.) · สำหรับคณะกรรมการ</small></header>
+<main id="main"></main>
+</div>
+<script>
+// No school data lives in this file. It is fetched at view time and only with a valid key.
+var API = 'https://script.google.com/macros/s/AKfycbz7_m3j1tlfCvh-Y1wNJX4aPUw2Fz7A3DMO_AQyrksRHhFB55XFwZKJZvOyxXMnfvV0NQ/exec';
+var main = document.getElementById('main');
+var run = 0;
+function el(parent, tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return parent.appendChild(n);
+}
+function links(parent, list) {
+  list.forEach(function (l) {
+    if (!/^https:\/\//.test(l.url)) return;
+    var a = el(parent, 'a', '', l.text + ' ↗');
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  });
+}
+function message(text, retry) {
+  main.textContent = '';
+  var c = el(main, 'div', 'c', text);
+  if (retry) { el(c, 'br'); el(c, 'button', '', 'ลองใหม่').onclick = load; }
+}
+function render(d) {
+  main.textContent = '';
+  d.standards.forEach(function (s) {
+    el(main, 'h2', '', s.title);
+    s.indicators.forEach(function (x) {
+      var c = el(main, 'div', 'c');
+      el(c, 'span', 'n', x.id);
+      c.appendChild(document.createTextNode(x.name));
+      if (x.level) el(c, 'span', 'l', 'ประเมินตนเอง ระดับ ' + x.level);
+      links(c, x.links);
+      x.notes.forEach(function (t) { el(c, 'div', 'm', t); });
+    });
+  });
+  if (d.general.length) {
+    el(main, 'h2', '', 'เอกสารภาพรวม และ SAR');
+    links(el(main, 'div', 'c'), d.general);
+  }
+}
+function load() {
+  var mine = ++run;
+  var key = new URLSearchParams(location.hash.slice(1)).get('k');
+  if (!key) return message('ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่จากโรงเรียน');
+  message('กำลังโหลด...');
+  fetch(API + '?format=json&k=' + encodeURIComponent(key))
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      if (mine !== run) return;
+      if (d.error || !d.standards) return message('ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่จากโรงเรียน');
+      render(d);
+    })
+    .catch(function () {
+      if (mine !== run) return;
+      message('เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true);
+    });
+}
+addEventListener('hashchange', load);
+load();
+</script>
+</body>
+</html>
