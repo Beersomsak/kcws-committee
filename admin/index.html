@@ -196,12 +196,13 @@
   <form>
     <img alt="ตราโรงเรียนกุดชุมวิทยาคม" src="../logo.webp">
     <h1>เข้าสู่ระบบ</h1>
+    <label class="f">ชื่อผู้ใช้<input name="username" type="text" autocomplete="username" autocapitalize="none"></label>
     <label class="f" id="pw">รหัสผ่าน<input name="password" type="password" autocomplete="current-password"></label>
     <label class="f" id="new1" hidden>ตั้งรหัสผ่านใหม่ (12 ตัวขึ้นไป)<input name="new1" type="password" autocomplete="new-password"></label>
     <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<input name="new2" type="password" autocomplete="new-password"></label>
     <p class="err" role="alert"></p>
     <button class="btn gold">เข้าสู่ระบบ</button>
-    <p><a href="../public/">ดูภาพรวม (ไม่ต้อง login)</a> · <a href="https://script.google.com/a/macros/schoolkc.ac.th/s/AKfycbwaCPqHztjJRqmSlyAUpzjYCZPgVuJqwg2pj7BV08GQvXbfsNDVVR4LxacihqgaG3Ao/exec">เข้าด้วย Google</a></p>
+    <p><a href="../public/">ดูภาพรวม (ไม่ต้อง login)</a></p>
   </form>
 </div>
 <script>
@@ -979,13 +980,13 @@ views.access = function () {
     if (a.value !== b.value) return toast('รหัสสองช่องไม่ตรงกัน', false);
     return true;
   }
-  var name = input('ชื่อบัญชี', 'text'), role = roleSelect('editor');
+  var name = input('ชื่อผู้ใช้', 'text'), role = roleSelect('editor');
   var p1 = input('รหัสผ่าน', 'password'), p2 = input('พิมพ์รหัสผ่านอีกครั้ง', 'password');
   return [title,
     h('div', { class: 'card item' },
       h('b', {}, 'ลิงก์เข้าสู่ระบบ'),
       h('div', {}, link(ADMIN_PAGE_URL, ADMIN_PAGE_URL)),
-      h('div', { class: 'muted' }, 'หน้านี้เปิดจากอินเทอร์เน็ตได้ ใครรู้รหัสก็เข้าได้ ให้คนละบัญชี คนละรหัส ใช้รหัสที่ไม่ซ้ำกับรหัส Google ถ้ารหัสหลุดให้ตั้งใหม่หรือลบบัญชีทันที')),
+      h('div', { class: 'muted' }, 'หน้านี้เปิดจากอินเทอร์เน็ตได้ ใครรู้ชื่อผู้ใช้กับรหัสก็เข้าได้ ให้คนละบัญชี ใช้รหัสที่ไม่ซ้ำกับรหัส Google ถ้ารหัสหลุดให้ตั้งใหม่หรือลบบัญชีทันที')),
     accounts.map(function (a) {
       var r = roleSelect(a.role), n1 = input('รหัสผ่านใหม่', 'password'), n2 = input('พิมพ์รหัสผ่านใหม่อีกครั้ง', 'password');
       r.onchange = function () { send('saveAccount', [a.username, r.value, ''], 'เปลี่ยนสิทธิ์แล้ว'); };
@@ -1003,12 +1004,12 @@ views.access = function () {
               } }, 'ตั้งรหัสใหม่'), del))));
     }),
     h('div', { class: 'card item' }, h('b', {}, 'สร้างบัญชีใหม่'),
-      h('label', { class: 'f' }, 'ชื่อบัญชี ใช้แสดงในประวัติ ไม่ต้องพิมพ์ตอน login (เช่น ครูสมชาย)', name),
+      h('label', { class: 'f' }, 'ชื่อผู้ใช้ (เช่น somchai)', name),
       h('label', { class: 'f' }, 'สิทธิ์', role),
       h('div', { class: 'row2' }, h('label', { class: 'f' }, 'รหัสผ่าน (12 ตัวขึ้นไป)', p1), h('label', { class: 'f' }, 'พิมพ์รหัสผ่านอีกครั้ง', p2)),
       h('div', {}, h('button', { class: 'btn gold', onclick: function () {
-        var u = name.value.trim();
-        if (accounts.some(function (a) { return a.username === u; })) return toast('มีชื่อบัญชีนี้แล้ว', false);
+        var u = name.value.trim().toLowerCase();
+        if (accounts.some(function (a) { return a.username === u; })) return toast('มีชื่อผู้ใช้นี้แล้ว', false);
         if (passwordOk(p1, p2)) send('saveAccount', [u, role.value, p1.value], 'สร้างบัญชีแล้ว');
       } }, 'สร้างบัญชี')))];
 };
@@ -1121,15 +1122,17 @@ document.querySelector('#login form').onsubmit = function (ev) {
   if (setupToken) {
     if (f.new1.value.length < 12) return showLogin('รหัสผ่านต้องยาวอย่างน้อย 12 ตัว');
     if (f.new1.value !== f.new2.value) return showLogin('รหัสสองช่องไม่ตรงกัน');
-    call = ['finishSetup', [setupToken, f.new1.value]];
+    if (!f.username.value.trim()) return showLogin('ใส่ชื่อผู้ใช้');
+    call = ['finishSetup', [setupToken, f.username.value, f.new1.value]];
   } else {
     if (!f.password.value) return showLogin('ใส่รหัสผ่าน');
-    call = ['login', [f.password.value.trim()]];
+    call = ['login', [f.username.value, f.password.value]];
   }
   b.disabled = true;
   err.textContent = 'รอสักครู่…';
   request(call[0], call[1]).then(function (out) {
-    b.disabled = false; f.reset(); err.textContent = '';
+    b.disabled = false; err.textContent = '';
+    f.password.value = f.new1.value = f.new2.value = '';
     if (out.setup) { setupToken = out.setup; return setupMode(true); }
     setupToken = ''; setupMode(false);
     setToken(out.token); enter();
