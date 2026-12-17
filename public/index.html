@@ -273,7 +273,7 @@ function render() {
       return h('button', { class: p[0] === page ? 'on' : null, onclick: function () { go(p[0]); } }, p[1]);
     }),
     h('div', { class: 'sec' }, 'สำหรับครู'),
-    h('a', { class: 'navlink', href: API, target: '_blank', rel: 'noopener noreferrer' }, 'เข้าสู่โหมดแก้ไข ↗'));
+    h('a', { class: 'navlink', href: '../admin/' }, 'เข้าสู่ระบบ'));
   document.getElementById('who').replaceChildren(h('div', { class: 'user' }, 'ดูอย่างเดียว'));
   if (overview) document.getElementById('view').replaceChildren(...[].concat(views[page]()).flat(Infinity).filter(Boolean));
 }
