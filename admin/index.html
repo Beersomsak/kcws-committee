@@ -139,27 +139,61 @@
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .past { opacity: .6; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px; color: #fff; max-width: calc(100% - 32px); display: none; z-index: 9; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  #tabbar { display: none; }
   @media (max-width: 760px) {
     .app { display: block; }
-    nav { width: auto; flex-direction: row; overflow-x: auto; padding: 6px 8px; position: sticky; top: 0; z-index: 5; border-right: 0; border-bottom: 3px solid var(--gold); }
-    nav .brand, nav .sec { display: none; }
-    nav button { white-space: nowrap; gap: 7px; }
-    main { padding: 12px 10px 32px; }
-    header.top { padding: 12px; }
-    header.top .title img { width: 42px; }
-    header.top b { font-size: 17.5px; }
+    body { font-size: 16px; }
+    nav { display: none; position: fixed; inset: 0 0 calc(64px + env(safe-area-inset-bottom)) 0; z-index: 20; width: auto; overflow-y: auto; padding: 16px 14px 24px; border-right: 0; }
+    body.menu-open { overflow: hidden; }
+    body.menu-open nav { display: flex; }
+    nav .brand img { width: 64px; }
+    nav button { padding: 12px 14px; font-size: 16px; min-height: 48px; }
+    #tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--navy-d); border-top: 3px solid var(--gold); padding-bottom: env(safe-area-inset-bottom); }
+    #tabbar button { background: none; border: 0; color: #c9d7f2; font: inherit; font-size: 11.5px; line-height: 1.2; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 8px 2px; min-height: 62px; cursor: pointer; }
+    #tabbar button svg.ic { width: 23px; height: 23px; }
+    #tabbar button.on { color: var(--gold-b); font-weight: 600; }
+    main { padding: 10px 10px calc(96px + env(safe-area-inset-bottom)); }
+    header.top { padding: 10px 12px; margin-bottom: 12px; border-radius: 14px; flex-wrap: nowrap; }
+    header.top .title { gap: 10px; flex: 1; }
+    header.top .title img { width: 36px; padding: 2px; }
+    header.top b { font-size: 15px; }
     header.top small { display: none; }
+    header.top .who { gap: 6px; flex-shrink: 0; }
+    header.top .user { display: none; }
+    header.top .who .btn { padding: 6px 10px; min-height: 40px; font-size: 13.5px; }
+    .bell { width: 40px; height: 40px; }
+    h2 { font-size: 19px; margin: 18px 0 10px; }
+    .card { padding: 12px 14px; border-radius: 14px; }
+    .card > h3 { margin: -12px -14px 12px; padding: 9px 14px; border-radius: 13px 13px 0 0; }
+    input, select, textarea { font-size: 16px; padding: 10px 12px; }
+    input[type=checkbox] { width: 26px; height: 26px; }
+    .btn { min-height: 46px; padding: 10px 18px; }
+    .btn.del { min-height: 44px; padding: 10px; }
+    .links .btn { flex: 1 1 auto; text-align: center; }
     .row2, .two { grid-template-columns: 1fr; }
     .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
     .stats .card { padding: 11px; }
     .stat { grid-template-columns: 1fr; }
+    .stat .num { font-size: 24px; }
     .dash { grid-template-columns: 1fr; }
+    .quick { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .quick button { padding: 10px 4px; font-size: 13px; }
+    .quick .ico { width: 40px; height: 40px; }
+    .filter select, .filter input { min-width: 0; width: 100%; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin: 0 -10px 12px; padding-left: 10px; padding-right: 10px; }
+    .chips button { padding: 8px 15px; flex-shrink: 0; }
     .levels { gap: 6px; }
-    .levels button b { font-size: 22px; }
+    .levels button { padding: 10px 2px; }
+    .levels button b { font-size: 24px; }
+    .savebar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 4; background: #fff; margin: 0 -14px -12px; padding: 10px 14px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; box-shadow: 0 -6px 16px rgba(11,42,102,.08); }
+    .savebar .btn { flex: 1; }
     .ind { grid-template-columns: auto 1fr; }
+    .ind .btn { grid-column: 1 / -1; justify-self: stretch; }
+    .task { gap: 10px; }
+    #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   }
   @media print {
-    nav, header.top .who, .no-print, #toast { display: none !important; }
+    nav, #tabbar, header.top .who, .no-print, #toast { display: none !important; }
     body { background: #fff; }
     main { padding: 0; max-width: none; }
     header.top { background: #fff; color: #000; box-shadow: none; }
@@ -191,6 +225,7 @@
   </main>
 </div>
 <div id="toast" role="status"></div>
+<div id="tabbar" class="no-print"></div>
 
 <div id="login">
   <form>
@@ -396,6 +431,7 @@ function opts(list) { return list.map(function (x) { return [x, x]; }); }
 function byStd(n) { return data.indicators.filter(function (x) { return x.id.split('.')[0] === String(n); }); }
 function go(p) {
   page = p;
+  document.body.classList.remove('menu-open');
   if (p === 'news') try { localStorage.setItem('newsSeen', String(data.news.length)); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
@@ -1115,6 +1151,15 @@ function render() {
     h('button', { class: 'bell', 'aria-label': 'ประกาศใหม่ ' + n + ' รายการ', onclick: function () { go('news'); } }, icon('bell'), n ? h('span', { class: 'n' }, n) : null),
     h('div', { class: 'user' }, data.me.email, h('span', { class: 'role' }, role)),
     window.ACCOUNT_MODE ? h('button', { class: 'btn gold no-print', onclick: function () { window.logout(); } }, 'ออกจากระบบ') : '');
+  // Phone layout: the five most-used pages at the bottom, the full list behind "เมนู".
+  var TABS = [['home', 'หน้าหลัก', 'home'], ['s1', 'ประเมิน', 'medal'], ['evidence', 'หลักฐาน', 'folder'], ['tasks', 'Checklist', 'check']];
+  var menuOpen = document.body.classList.contains('menu-open');
+  document.getElementById('tabbar').replaceChildren(...TABS.map(function (t) {
+    var on = !menuOpen && (t[0] === page || (t[0] === 's1' && /^(s[123]|eval|report)$/.test(page)));
+    return h('button', { class: on ? 'on' : null, onclick: function () { go(t[0]); } }, icon(t[2]), t[1]);
+  }), h('button', { class: menuOpen ? 'on' : null, 'aria-expanded': String(menuOpen), onclick: function () {
+    document.body.classList.toggle('menu-open'); render();
+  } }, icon('list'), 'เมนู'));
   var out = [].concat(views[page]()).flat(Infinity).filter(Boolean);
   document.getElementById('view').replaceChildren(...out);
 }
