@@ -787,7 +787,7 @@ function countdown() {
 }
 
 function shareNotice() {
-  if (!isAdmin() || window.ACCOUNT_MODE) return null;
+  if (!isAdmin()) return null;
   return data.shareEnabled
     ? h('div', { class: 'card notice on' }, h('div', {}, h('b', {}, 'ลิงก์กรรมการเปิดอยู่'), h('div', { class: 'muted' }, 'ใครมีลิงก์ก็เปิดดูได้ ปิดเมื่อประเมินเสร็จ')),
         h('button', { class: 'btn', onclick: function () { go('share'); } }, 'จัดการลิงก์'))
@@ -831,7 +831,7 @@ views.log = function () {
 
 views.share = function () {
   if (!share) {
-    call('getShare', [], function (s) { share = s; render(); });
+    call(window.ACCOUNT_MODE ? 'getShareLink' : 'getShare', [], function (s) { share = s; render(); });
     return [h('p', { class: 'muted' }, 'กำลังโหลด…')];
   }
   function act(action, label, cls) {
@@ -846,9 +846,7 @@ views.share = function () {
     return [h('b', {}, label), box, h('div', { class: 'links' },
       h('button', { class: 'btn gold', onclick: function () {
         box.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) {}
-        toast(ok ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ เลือกข้อความแล้วกด Ctrl+C', ok);
+        copyText(url, function (ok) { toast(ok ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ เลือกข้อความแล้วกด Ctrl+C', ok); });
       } }, 'คัดลอกลิงก์'),
       link(url, 'เปิดดูแบบกรรมการ ↗'))];
   }
@@ -861,8 +859,9 @@ views.share = function () {
             ? [linkRow('ลิงก์หลัก (GitHub)', share.pages + '#k=' + share.token),
                linkRow('ลิงก์สำรอง (Google)', share.url + '?k=' + share.token)]
             : h('p', { class: 'muted' }, 'ยังไม่ได้ติดตั้งหน้ากรรมการ'),
-          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
-        : h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold'))),
+          !window.ACCOUNT_MODE && h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
+        : !window.ACCOUNT_MODE && h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold')),
+      window.ACCOUNT_MODE && h('p', { class: 'muted' }, 'เปิด ปิด หรือเปลี่ยนลิงก์ ทำในเว็บครู (login ด้วย Google)')),
     h('div', { class: 'card' },
       h('b', {}, 'กรรมการเห็น'),
       h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
@@ -1493,7 +1492,7 @@ function render() {
   document.getElementById('nav').replaceChildren(
     h('div', { class: 'brand' }, h('img', { src: LOGO, alt: 'ตราโรงเรียนกุดชุมวิทยาคม' }),
       h('b', {}, 'โรงเรียนกุดชุมวิทยาคม'), h('small', {}, 'งานประกันคุณภาพการศึกษา')),
-    ...PAGES.concat(!isAdmin() ? [] : window.ACCOUNT_MODE ? ADMIN_PAGES.slice(2) : ADMIN_PAGES, window.ACCOUNT_MODE ? [['บัญชีของฉัน'], ['mypass', 'เปลี่ยนรหัสผ่านของฉัน', 'edit']] : []).map(function (p) {
+    ...PAGES.concat(!isAdmin() ? [] : ADMIN_PAGES, window.ACCOUNT_MODE ? [['บัญชีของฉัน'], ['mypass', 'เปลี่ยนรหัสผ่านของฉัน', 'edit']] : []).map(function (p) {
       if (p.length === 1) return h('div', { class: 'sec' }, p[0]);
       var on = p[0] === page || (page === 'eval' && p[0] === 's' + evalId.split('.')[0]);
       return h('button', { class: on ? 'on' : null, onclick: function () { go(p[0]); } }, icon(p[2]), p[1]);
