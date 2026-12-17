@@ -210,6 +210,18 @@
   #login h1 { margin: 0; text-align: center; font-size: 22px; color: #0b2a66; }
   #login p { margin: 0; text-align: center; font-size: 14px; }
   #login .err { color: #9b2323; min-height: 1.4em; }
+  .pwbox { position: relative; }
+  .pwbox input { padding-right: 52px; }
+  .pwbox button { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 46px; height: 42px; border: 0; background: none; color: #5d6b85; cursor: pointer; display: grid; place-items: center; }
+  .pwbox button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  #busy { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5,22,59,.55); padding: 16px; }
+  #busy[hidden] { display: none; }
+  #busy div { background: #fff; border-radius: 18px; border-top: 4px solid #e0a526; padding: 24px 28px; min-width: 230px; text-align: center; display: grid; gap: 12px; justify-items: center; font-size: 17px; color: #0b2a66; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #busy i { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #e6ecf7; border-top-color: #c99a2e; animation: spin .8s linear infinite; }
+  #busy.ok i { animation: none; border-color: #1f7a4d; background: #1f7a4d; position: relative; }
+  #busy.ok i::after { content: ""; position: absolute; left: 12px; top: 6px; width: 10px; height: 18px; border: solid #fff; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+  #busy small { color: #5d6b85; font-size: 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -231,15 +243,16 @@
   <form>
     <img alt="ตราโรงเรียนกุดชุมวิทยาคม" src="../logo.webp">
     <h1>เข้าสู่ระบบ</h1>
-    <label class="f">ชื่อผู้ใช้<input name="username" type="text" autocomplete="username" autocapitalize="none"></label>
-    <label class="f" id="pw">รหัสผ่าน<input name="password" type="password" autocomplete="current-password"></label>
-    <label class="f" id="new1" hidden>ตั้งรหัสผ่านใหม่ (12 ตัวขึ้นไป)<input name="new1" type="password" autocomplete="new-password"></label>
-    <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<input name="new2" type="password" autocomplete="new-password"></label>
+    <label class="f">ชื่อผู้ใช้<input name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label class="f" id="pw">รหัสผ่าน<span class="pwbox"><input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <label class="f" id="new1" hidden>ตั้งรหัสผ่านใหม่ (12 ตัวขึ้นไป)<span class="pwbox"><input name="new1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<span class="pwbox"><input name="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
     <p class="err" role="alert"></p>
     <button class="btn gold">เข้าสู่ระบบ</button>
     <p><a href="../public/">ดูภาพรวม (ไม่ต้อง login)</a></p>
   </form>
 </div>
+<div id="busy" role="status" aria-live="polite" hidden><div><i></i><b></b><small></small></div></div>
 <script>
 window.ACCOUNT_MODE = true;
 var API = "https://script.google.com/macros/s/AKfycbwKbR3T1vTkYzceihpx1LSS88LgDl2FroJ_12CqLQB1PGCXnfD4RpT90FYkU22qUe0/exec";
@@ -249,7 +262,23 @@ function setToken(t) {
   token = t;
   try { if (t) sessionStorage.setItem('token', t); else sessionStorage.removeItem('token'); } catch (e) {}
 }
+var EYE_OPEN = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+var EYE_SHUT = '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+function togglePw(b) {
+  var input = b.previousElementSibling, show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  b.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+  b.querySelector('svg').innerHTML = show ? EYE_SHUT : EYE_OPEN;
+}
+function busy(text, sub, ok) {
+  var el = document.getElementById('busy');
+  el.hidden = !text;
+  el.classList.toggle('ok', !!ok);
+  el.querySelector('b').textContent = text || '';
+  el.querySelector('small').textContent = sub || '';
+}
 function showLogin(message) {
+  busy('');
   document.getElementById('login').hidden = false;
   document.querySelector('#login .err').textContent = message || '';
 }
@@ -1168,11 +1197,17 @@ document.querySelector('header.top img.logo').src = LOGO;
 if (!window.ACCOUNT_MODE) call('getData', [], function (d) { data = d; render(); });
 </script>
 <script>
-function enter() {
+function enter(fresh) {
+  busy(fresh ? 'กำลังเข้าสู่ระบบ…' : 'กำลังโหลดข้อมูล…', 'รอสักครู่');
   request('getData', []).then(function (d) {
     data = d;
     document.getElementById('login').hidden = true;
+    document.querySelectorAll('#login .pwbox input').forEach(function (i) { i.type = 'password'; });
     render();
+    if (!fresh) return busy('');
+    var role = { admin: 'ผู้ดูแล', editor: 'แก้ไขได้' }[d.me.role] || '';
+    busy('เข้าสู่ระบบแล้ว', d.me.email.replace(/^บัญชี:/, '') + (role ? ' · ' + role : ''), true);
+    setTimeout(function () { busy(''); }, 1600);
   }, function (e) { showLogin(e.message); });
 }
 var setupToken = '';
@@ -1195,13 +1230,14 @@ document.querySelector('#login form').onsubmit = function (ev) {
     call = ['login', [f.username.value, f.password.value]];
   }
   b.disabled = true;
-  err.textContent = 'รอสักครู่…';
+  err.textContent = '';
+  busy(setupToken ? 'กำลังบันทึกรหัสผ่าน…' : 'กำลังเข้าสู่ระบบ…', 'รอสักครู่');
   request(call[0], call[1]).then(function (out) {
     b.disabled = false; err.textContent = '';
     f.password.value = f.new1.value = f.new2.value = '';
-    if (out.setup) { setupToken = out.setup; return setupMode(true); }
+    if (out.setup) { busy(''); setupToken = out.setup; return setupMode(true); }
     setupToken = ''; setupMode(false);
-    setToken(out.token); enter();
+    setToken(out.token); enter(true);
   }, function (e) {
     b.disabled = false;
     if (/หมดเวลาตั้งรหัส/.test(e.message)) { setupToken = ''; setupMode(false); }
@@ -1209,6 +1245,7 @@ document.querySelector('#login form').onsubmit = function (ev) {
   });
 };
 window.logout = function () {
+  busy('กำลังออกจากระบบ…');
   var done = function () { setToken(''); location.reload(); };
   request('logout', []).then(done, done);
 };
