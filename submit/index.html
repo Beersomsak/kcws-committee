@@ -5,30 +5,109 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>ส่งงานเตรียมประเมิน สมศ. · กุดชุมวิทยาคม</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<title>ครูผู้รับผิดชอบ · เตรียมประเมิน สมศ. กุดชุมวิทยาคม</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font-family:Sarabun,sans-serif;background:#f6f4ee;color:#1d2433;font-size:16px;line-height:1.6}
-header{background:#14305c;color:#fff;border-bottom:4px solid #c9a227;padding:16px;text-align:center}
-header h1{margin:0;font:600 20px 'Noto Serif Thai',serif}
-main{max-width:560px;margin:0 auto;padding:16px}
-.c{background:#fff;border:1px solid #e2ddd0;border-radius:10px;padding:16px;margin-bottom:14px}
-label{display:block;font-weight:600;margin-top:12px}
-label:first-child{margin-top:0}
-select,textarea,input{font:inherit;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #cfc8b6;border-radius:6px;background:#fff}
-button{font:inherit;font-weight:600;width:100%;margin-top:16px;padding:12px;border:0;border-radius:6px;background:#14305c;color:#fff;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-.m{color:#6b6f7a;font-size:14.5px}
-.ok{color:#2d6a4d}.bad{color:#8f2d2d}
+:root{--ink:#13233f;--muted:#5d6b85;--bg:#e9f0fb;--line:#dbe4f3;--navy:#123a7a;--navy-d:#071d4a;--blue:#1d5fd0;--gold:#c99a2e;--gold-b:#f2c95c;--gold-l:#f8ecc6;--ok:#1f7a4d;--ok-l:#dff3e8;--mid:#8a5a08;--mid-l:#fcefcf;--bad:#a32f2f;--bad-l:#fbe3e1;--shadow:0 6px 20px rgba(11,42,102,.10)}
+*{box-sizing:border-box}
+body{margin:0;font:15.5px/1.6 Sarabun,"Leelawadee UI",sans-serif;color:var(--ink);background:linear-gradient(180deg,#dfeafb 0,var(--bg) 320px) fixed}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+header.top{display:flex;gap:14px;align-items:center;padding:16px 20px;margin-bottom:18px;border-radius:18px;color:#fff;background:radial-gradient(120% 180% at 85% 0%,rgba(92,156,255,.45),transparent 55%),linear-gradient(105deg,var(--navy-d),var(--navy) 55%,var(--blue));border-bottom:3px solid var(--gold-b);box-shadow:var(--shadow)}
+header.top img{width:56px;height:56px;padding:4px;border-radius:50%;background:#fff;flex-shrink:0}
+header.top h1{margin:0;font:600 21px/1.35 "Noto Serif Thai",serif}
+header.top small{display:block;color:#cfe0ff;font-size:13px}
+header.top a.home{margin-left:auto;flex-shrink:0;background:#fff;color:var(--navy);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.c{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 14px;box-shadow:var(--shadow)}
+h2.sec{font:600 19px/1.4 "Noto Serif Thai",serif;color:var(--navy);margin:24px 0 12px}
+button{font:inherit;font-weight:500;margin-top:10px;padding:7px 16px;border:1px solid var(--navy);border-radius:10px;background:linear-gradient(180deg,var(--blue),var(--navy));color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:default}
+button.gold{background:linear-gradient(180deg,var(--gold-b),var(--gold));border-color:var(--gold);color:var(--navy-d);font-weight:600}
+input,select,textarea{font:inherit;font-size:15px;width:100%;margin-top:6px;padding:8px 10px;border:1px solid #c8d6ee;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--gold-l);border-color:var(--gold)}
+.m{color:var(--muted);font-size:13.5px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.b{display:inline-block;flex-shrink:0;border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:500;white-space:nowrap;background:#e9eef7;color:#43506a}
+.b.wait{background:var(--mid-l);color:var(--mid)}.b.done{background:var(--ok-l);color:var(--ok)}
+.code{font:600 14.5px "Noto Serif Thai",serif;color:var(--navy-d);background:var(--gold-l);border-radius:8px;padding:0 8px;flex-shrink:0}
+/* A card whose heading is the admin's navy strip. */
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;margin:0 0 14px;box-shadow:var(--shadow);overflow:hidden}
+.panel>.hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:9px 18px;color:#fff;background:linear-gradient(100deg,var(--navy-d),var(--navy));border-bottom:2px solid var(--gold-b)}
+.panel>.hd h2,.panel>.hd span.t{margin:0;font:600 16.5px/1.45 "Noto Serif Thai",serif;color:#fff}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+@media(max-width:600px){.wrap{padding:10px 10px 32px}header.top{padding:12px;gap:10px}header.top img{width:44px;height:44px}header.top h1{font-size:17.5px}header.top small{display:none}}
+.login{max-width:420px;margin:24px auto;border-top:4px solid #e0a526;border-radius:18px}
+.login h2{margin:0;font:600 20px "Noto Serif Thai",serif;color:var(--navy-d)}
+label{display:block;font-weight:600;margin-top:12px;color:var(--navy-d)}
+button.wide{width:100%;padding:10px}
+button.ghost{background:#fff;color:var(--navy)}
+.ret{background:var(--bad-l);color:var(--bad);padding:10px 18px;border-bottom:1px solid var(--line)}
+.it{padding:12px 18px;border-top:1px solid var(--line)}
+.hd+.it,.ret+.it{border-top:0}
+.it .t{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.it .form{margin-top:12px;padding:14px;background:#f5f8fe;border:1px solid var(--line);border-radius:12px}
+details.more{margin-top:24px}
+details.more>summary{cursor:pointer;font-weight:600;color:var(--navy);padding:12px 18px;background:#fff;border:1px dashed #b7c8e6;border-radius:16px}
+.dash{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:14px}.dash .panel{margin:0}
+.panel>.in{padding:14px 18px}
+.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:14px}
+.kpi .c{margin:0;display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center}
+.kpi .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff}
+.kpi .ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.kpi b{display:block;font:600 23px/1.2 "Noto Serif Thai",serif;color:var(--navy-d)}
+.kpi small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.c-purple{background:linear-gradient(135deg,#7b4be0,#4c2bb0)}.c-blue{background:linear-gradient(135deg,#2f8cf0,#1450b8)}.c-green{background:linear-gradient(135deg,#2fbf6b,#16783f)}.c-gold{background:linear-gradient(135deg,#e7ae3c,#a87512)}.c-sky{background:linear-gradient(135deg,#17a7d8,#0c6a9b)}
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+.donut .ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center}
+.donut .ring>div{width:112px;height:112px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center;line-height:1.3}
+.donut .ring b{font:600 28px "Noto Serif Thai",serif;color:var(--navy)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+button.std{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:13px;text-align:left}
+button.std:last-child{margin:0}
+button.std b{grid-column:2;grid-row:1/span 2;font:600 24px "Noto Serif Thai",serif}
+button.std small{opacity:.92;font-size:12.5px}
+.feed>div{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.feed>div:first-child{border-top:0;padding-top:0}
+.who{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}.who label{margin:0}.who select{flex:1 1 220px;width:auto;margin:0}
+.who .m{flex:1 1 100%}
+.own{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
+.own span{background:#eef3fc;border:1px solid var(--line);color:var(--navy-d);border-radius:999px;padding:0 10px}
+.own span.none{background:#fff;border-style:dashed;color:var(--muted)}
+.app{display:flex;min-height:100vh}
+.app .wrap{flex:1;min-width:0;width:100%}
+.app.out #nav{display:none}
+#nav{width:244px;flex-shrink:0;background:linear-gradient(175deg,#0b2a66 0%,var(--navy-d) 60%,#05163b 100%);padding:20px 12px;display:flex;flex-direction:column;gap:3px;border-right:3px solid var(--gold);position:sticky;top:0;height:100vh;overflow-y:auto}
+#nav .brand{text-align:center;padding:0 4px 14px;margin-bottom:6px;border-bottom:1px solid rgba(242,201,92,.3)}
+#nav .brand img{width:84px;height:auto;display:block;margin:0 auto 8px}
+#nav .brand b{display:block;color:#fff;font:600 16.5px/1.4 "Noto Serif Thai",serif}
+#nav .brand small{display:block;color:var(--gold-l);font-size:12.5px}
+#nav .lbl{color:rgba(248,236,198,.65);font-size:12px;margin:12px 12px 3px}
+#nav button,#nav a{display:flex;gap:11px;align-items:center;width:100%;margin:0;padding:9px 12px;border:1px solid transparent;border-radius:12px;background:none;color:#dce7fa;font:inherit;font-weight:400;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;flex-shrink:0}
+#nav button:hover,#nav a:hover{background:rgba(255,255,255,.08);filter:none;text-decoration:none}
+#nav button.on{background:linear-gradient(180deg,#ffe69a,var(--gold-b) 45%,var(--gold));color:var(--navy-d);font-weight:600}
+#nav svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none !important}
+@media(max-width:760px){.app{display:block}#nav{width:auto;height:auto;flex-direction:row;overflow-x:auto;padding:6px 8px;z-index:5;border-right:0;border-bottom:3px solid var(--gold)}#nav .brand,#nav .lbl{display:none}#nav button,#nav a{width:auto;white-space:nowrap;gap:7px}}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;text-align:center;font-size:13px;color:var(--muted)}
+.sum b{display:block;font:600 24px/1.3 "Noto Serif Thai",serif;color:var(--navy)}
+.sum+.m{margin:0 4px 12px}
 </style>
 </head>
 <body>
-<header><h1>ส่งงานเตรียมประเมิน สมศ.</h1><div>โรงเรียนกุดชุมวิทยาคม</div></header>
-<main id="main"><div class="c">กำลังโหลด...</div></main>
+<div class="app out" id="app"><nav id="nav" aria-label="เมนู"></nav>
+<div class="wrap">
+<header class="top"><img src="../logo.webp" alt="ตราโรงเรียนกุดชุมวิทยาคม"><div><h1>ส่งงานครูผู้รับผิดชอบ</h1><small>โรงเรียนกุดชุมวิทยาคม · เตรียมรับการประเมิน สมศ. รอบ 5</small></div><a class="home" href="../">หน้าแรก</a></header>
+<main id="main"></main>
+<footer>งานประกันคุณภาพการศึกษา โรงเรียนกุดชุมวิทยาคม</footer>
+</div></div>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbwKbR3T1vTkYzceihpx1LSS88LgDl2FroJ_12CqLQB1PGCXnfD4RpT90FYkU22qUe0/exec';
-var key = new URLSearchParams(location.hash.slice(1)).get('t') || '';
 var main = document.getElementById('main');
+var key = '';
+var tab = 'all';
+var overview = null;
+var me = '';
+try { me = localStorage.getItem('teacherName') || ''; } catch (e) {}
 
 function el(parent, tag, cls, text) {
   var e = document.createElement(tag);
@@ -43,12 +122,7 @@ function call(fn, args) {
     .then(function (r) { if (r.error) { var e = new Error(r.error); e.server = true; throw e; } return r.value; });
 }
 function option(select, value, text) {
-  var o = el(select, 'option', '', text);
-  o.value = value;
-}
-function field(parent, label, tag) {
-  var l = el(parent, 'label', '', label);
-  return el(l, tag);
+  el(select, 'option', '', text).value = value;
 }
 function readFile(file) {
   return new Promise(function (ok, bad) {
@@ -59,79 +133,355 @@ function readFile(file) {
   });
 }
 
-function render(d) {
+function askPassword(why) {
+  bare();
   main.textContent = '';
-  if (!d.names.length) { el(main, 'div', 'c', 'ยังไม่มีรายชื่อครู แจ้งแอดมินให้เพิ่มก่อน'); return; }
-  var c = el(main, 'div', 'c');
-  var who = field(c, 'ชื่อครูผู้ส่งงาน', 'select');
-  option(who, '', '– เลือกชื่อ –');
-  d.names.forEach(function (n) { option(who, n, n); });
-  var ind = field(c, 'ตัวชี้วัด', 'select');
-  var owners = el(c, 'div', 'm');
-  // The sender's own indicators come first; anyone may still pick another to help.
-  function list() {
-    var mine = d.indicators.filter(function (x) { return x.assignees.indexOf(who.value) >= 0; });
-    var rest = d.indicators.filter(function (x) { return mine.indexOf(x) < 0; });
-    var cur = ind.value;
-    ind.textContent = '';
-    option(ind, '', '– เลือกตัวชี้วัด –');
-    mine.forEach(function (x) { option(ind, x.id, '★ ' + x.id + ' ' + x.name); });
-    rest.forEach(function (x) { option(ind, x.id, x.id + ' ' + x.name); });
-    ind.value = cur;
-  }
-  function showOwners() {
-    var x = d.indicators.filter(function (i) { return i.id === ind.value; })[0];
-    owners.textContent = x ? 'ผู้รับผิดชอบ: ' + (x.assignees.join(', ') || 'ยังไม่ได้มอบหมาย') : '';
-  }
-  who.onchange = function () { list(); showOwners(); };
-  ind.onchange = showOwners;
-  list();
-  var text = field(c, 'รายละเอียด', 'textarea');
-  text.rows = 4; text.maxLength = 2000;
-  var files = field(c, 'ไฟล์ (เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 10 MB)', 'input');
+  var f = el(main, 'form', 'c login');
+  el(f, 'h2', '', 'เข้าสู่ระบบครูผู้รับผิดชอบ');
+  el(f, 'div', 'm', 'ใช้รหัสผ่านครูที่ได้รับจากผู้ดูแลระบบ');
+  var l = el(f, 'label', '', 'รหัสผ่านครู');
+  l.style.marginTop = '14px';
+  var input = el(l, 'input');
+  input.type = 'password'; input.autocomplete = 'off';
+  var b = el(f, 'button', 'wide gold', 'เข้าสู่ระบบ');
+  var note = el(f, 'div', 'bad', why || '');
+  f.onsubmit = function (e) {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    b.disabled = true; note.textContent = '';
+    call('teacherLogin', [input.value]).then(function (r) { location.hash = 't=' + r.t; })
+      .catch(function (err) { note.textContent = err.server ? err.message : 'เชื่อมต่อไม่ได้ ลองใหม่'; b.disabled = false; });
+  };
+}
+
+function statusOf(ind, item) {
+  if (!item.sent) return ['ยังไม่ส่ง', ''];
+  var files = item.files === undefined ? item.sent : item.files;
+  // Only files wait for approval. A file sent after an approved one is still waiting.
+  if (ind.accepted || (files && item.approved >= files)) return ['ผ่านแล้ว', 'done'];
+  if (!files) return ['ส่งข้อความแล้ว รอรับงาน', 'wait'];
+  return ['ส่งไฟล์ ' + files + ' รายการ รอตรวจ' + (item.approved ? ' (ผ่าน ' + item.approved + ')' : ''), 'wait'];
+}
+
+// The hand-in form opens under its item, one at a time.
+function sendForm(card, ind, item) {
+  var box = el(card, 'div', 'form');
+  var l = el(box, 'label', '', 'รายละเอียด');
+  var text = el(l, 'textarea');
+  text.rows = 3; text.maxLength = 2000;
+  l = el(box, 'label', '', 'ไฟล์ (เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 10 MB)');
+  var files = el(l, 'input');
   files.type = 'file'; files.multiple = true; files.accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx';
-  el(c, 'div', 'm', 'ห้ามแนบข้อมูลรายบุคคลของนักเรียน');
-  var btn = el(c, 'button', '', 'ส่งงาน');
-  var note = el(c, 'div', 'm');
+  el(box, 'div', 'm', 'ห้ามแนบข้อมูลรายบุคคลของนักเรียน');
+  var btn = el(box, 'button', 'wide gold', 'ส่ง');
+  var note = el(box, 'div', 'm');
   function say(msg, cls) { note.textContent = msg; note.className = cls || 'm'; }
   btn.onclick = function () {
-    if (!who.value) return say('เลือกชื่อของคุณ', 'bad');
-    if (!ind.value) return say('เลือกตัวชี้วัด', 'bad');
     var list = Array.prototype.slice.call(files.files);
     if (!list.length && !text.value.trim()) return say('พิมพ์รายละเอียด หรือแนบไฟล์', 'bad');
     if (list.some(function (f) { return f.size > 10 * 1024 * 1024; })) return say('มีไฟล์ใหญ่เกิน 10 MB', 'bad');
     var total = list.length || 1, done = 0;
-    var info = { indicator: ind.value, name: who.value, text: text.value };
     btn.disabled = true;
     // One file per request. The note goes with the first one only.
     (list.length ? list : [null]).reduce(function (chain, file) {
       return chain.then(function () {
         say('กำลังส่ง ' + (done + 1) + '/' + total + ' ...');
         return (file ? readFile(file) : Promise.resolve('')).then(function (data) {
-          return call('teacherSend', [key, { indicator: info.indicator, name: info.name, text: done ? '' : info.text, file: file ? file.name : '' }, data]);
+          return call('teacherSend', [key, { indicator: ind.id, item: item.key, name: me, text: done ? '' : text.value, file: file ? file.name : '' }, data]);
         }).then(function () { done++; });
       });
     }, Promise.resolve()).then(function () {
-      text.value = ''; files.value = '';
-      say('✔ ส่งแล้ว' + (list.length ? ' ' + done + ' ไฟล์' : ''), 'ok');
+      say('✔ ส่งแล้ว', 'ok');
+      load('✔ ส่งแล้ว: ' + ind.id + ' ' + item.text);
     }).catch(function (e) {
       var why = e.server ? e.message : 'ตรวจอินเทอร์เน็ตแล้วลองใหม่';
       // Keep only what was not sent, so pressing again does not send a file twice.
       if (done) { text.value = ''; var left = new DataTransfer(); list.slice(done).forEach(function (f) { left.items.add(f); }); files.files = left.files; }
       say('ส่งได้ ' + done + '/' + total + ' · ' + why, 'bad');
-    }).then(function () { btn.disabled = false; });
+      btn.disabled = false;
+    });
+  };
+  return box;
+}
+
+var open = null;
+var data = null;
+var pages = {};
+var STD = { 1: 'คุณภาพของผู้เรียน', 2: 'การบริหารและจัดการของสถานศึกษา', 3: 'การจัดการเรียนการสอนที่เน้นผู้เรียนเป็นสำคัญ' };
+var ICON = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  medal: '<circle cx="12" cy="9" r="6"/><path d="M9 14l-2 7 5-3 5 3-2-7"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  check: '<path d="M4 12l5 5L20 6"/>',
+  folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+};
+function icon(parent, name) {
+  var span = document.createElement('span');
+  span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>';
+  return parent.appendChild(span.firstChild);
+}
+
+// No menu until someone is signed in.
+function bare() {
+  document.getElementById('app').className = 'app out';
+}
+
+var whoCard = null;
+function go(id) {
+  tab = id;
+  Object.keys(pages).forEach(function (k) { pages[k].hidden = k !== id; });
+  whoCard.hidden = id !== 'mine';
+  Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
+    b.className = b.getAttribute('data-page') === id ? 'on' : '';
+  });
+  window.scrollTo(0, 0);
+}
+
+function drawNav() {
+  var nav = document.getElementById('nav');
+  nav.textContent = '';
+  var brand = el(nav, 'div', 'brand');
+  var img = el(brand, 'img');
+  img.src = '../logo.webp'; img.alt = 'ตราโรงเรียนกุดชุมวิทยาคม';
+  el(brand, 'b', '', 'โรงเรียนกุดชุมวิทยาคม');
+  el(brand, 'small', '', 'ครูผู้รับผิดชอบ');
+  function item(id, name, ic) {
+    var b = el(nav, 'button', '');
+    b.type = 'button'; b.setAttribute('data-page', id);
+    icon(b, ic);
+    b.appendChild(document.createTextNode(name));
+    b.onclick = function () { go(id); };
+  }
+  el(nav, 'div', 'lbl', 'ภาพรวม');
+  item('all', 'ภาพรวมโรงเรียน', 'home');
+  item('mine', 'ส่งงานครูผู้รับผิดชอบ', 'edit');
+  el(nav, 'div', 'lbl', 'มาตรฐานการศึกษา');
+  item('s1', 'มาตรฐานที่ 1 ผู้เรียน', 'medal');
+  item('s2', 'มาตรฐานที่ 2 การบริหาร', 'medal');
+  item('s3', 'มาตรฐานที่ 3 การเรียนรู้', 'medal');
+  el(nav, 'div', 'lbl', 'อื่น ๆ');
+  var home = el(nav, 'a', '');
+  home.href = '../';
+  icon(home, 'back');
+  home.appendChild(document.createTextNode('หน้าแรก'));
+}
+
+function itemCard(parent, ind, item, canSend) {
+  var c = el(parent, 'div', 'it');
+  var t = el(c, 'div', 't');
+  el(t, 'div', '', item.text);
+  var s = statusOf(ind, item);
+  el(t, 'span', 'b ' + s[1], s[0]);
+  var own = el(c, 'div', 'own', 'ผู้รับผิดชอบ:');
+  item.owners.forEach(function (n) { el(own, 'span', '', n); });
+  if (!item.owners.length) el(own, 'span', 'none', 'ยังไม่มอบหมาย');
+  if (!canSend) return;
+  var btn = el(c, 'button', item.sent ? 'ghost' : '', item.sent ? 'ส่งเพิ่ม' : 'ส่งงาน');
+  btn.onclick = function () {
+    if (open) { open.box.remove(); open.button.hidden = false; }
+    btn.hidden = true;
+    open = { box: sendForm(c, ind, item), button: btn };
   };
 }
 
-function load() {
-  if (!key) { main.textContent = ''; el(main, 'div', 'c', 'ลิงก์ไม่ครบ ขอลิงก์ใหม่จากแอดมิน'); return; }
-  call('teacherForm', [key]).then(render).catch(function (e) {
-    main.textContent = '';
-    var c = el(main, 'div', 'c', e.server ? e.message : 'โหลดไม่ได้ ตรวจอินเทอร์เน็ต');
-    if (!e.server) el(c, 'button', '', 'ลองอีกครั้ง').onclick = load;
+function group(parent, ind, items, canSend) {
+  var box = el(parent, 'section', 'panel');
+  var hd = el(box, 'div', 'hd');
+  el(hd, 'span', 'code', ind.id);
+  el(hd, 'h2', '', ind.name);
+  if (ind.returned) el(box, 'div', 'ret', 'ผู้ดูแลระบบส่งกลับให้แก้: ' + ind.returned);
+  items.forEach(function (i) { itemCard(box, ind, i, canSend); });
+}
+
+function thaiDate(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+  return m ? (+m[3]) + '/' + (+m[2]) + '/' + (+m[1] + 543) : v;
+}
+function daysLeft(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+  if (!m) return null;
+  var n = new Date();
+  return Math.round((new Date(+m[1], m[2] - 1, +m[3]) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+}
+
+function counts(indicators) {
+  var c = { total: 0, assigned: 0, sent: 0, passed: 0 };
+  indicators.forEach(function (ind) {
+    ind.items.forEach(function (i) {
+      c.total++;
+      if (i.owners.length) c.assigned++;
+      if (i.sent) c.sent++;
+      if (statusOf(ind, i)[1] === 'done') c.passed++;
+    });
+  });
+  return c;
+}
+function ofStandard(n) {
+  return data.indicators.filter(function (x) { return x.id.split('.')[0] === String(n); });
+}
+
+function kpi(parent, list) {
+  var grid = el(parent, 'div', 'kpi');
+  list.forEach(function (x) {
+    var card = el(grid, 'div', 'c');
+    icon(el(card, 'div', 'ic ' + x[3]), x[2]);
+    var text = el(card, 'div');
+    el(text, 'b', '', String(x[0]));
+    el(text, 'small', '', x[1]);
   });
 }
-window.onhashchange = function () { location.reload(); };
+function panel(parent, title) {
+  var box = el(parent, 'section', 'panel');
+  el(el(box, 'div', 'hd'), 'h2', '', title);
+  return el(box, 'div', 'in');
+}
+
+// The dashboard: submission progress from the signed-in data, the school summary from the public data.
+function showOverview() {
+  var box = pages.all;
+  box.textContent = '';
+  var c = counts(data.indicators);
+  el(box, 'h2', 'sec', 'การส่งงานรายข้อ');
+  kpi(box, [[c.total, 'ข้อหลักฐานทั้งหมด', 'list', 'c-blue'], [c.assigned, 'มอบหมายแล้ว', 'edit', 'c-purple'],
+    [c.sent, 'ส่งแล้ว', 'folder', 'c-gold'], [c.passed, 'ผ่านแล้ว', 'check', 'c-green']]);
+  var rest = el(box, 'div');
+  if (!overview) {
+    el(rest, 'div', 'c', 'กำลังโหลดภาพรวมโรงเรียน...');
+    fetch(API + '?format=json', { credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (o) { if (!o.overall) throw new Error('bad'); overview = o; showOverview(); })
+      .catch(function () { rest.textContent = ''; el(rest, 'div', 'c bad', 'โหลดภาพรวมไม่ได้ ลองใหม่ภายหลัง'); });
+    return;
+  }
+  var o = overview;
+  el(rest, 'h2', 'sec', 'ผลประเมินตนเอง');
+  var left = daysLeft(o.examDate);
+  if (o.examDate) el(rest, 'div', 'c', 'วันประเมิน ' + thaiDate(o.examDate) + (left > 0 ? ' (อีก ' + left + ' วัน)' : left === 0 ? ' (วันนี้)' : ''));
+  kpi(rest, [[o.overall.total, 'ตัวชี้วัด', 'list', 'c-blue'], [o.overall.rated + ' / ' + o.overall.total, 'ประเมินตนเองแล้ว', 'check', 'c-green'],
+    [o.withEvidence + ' / ' + o.overall.total, 'ตัวชี้วัดที่มีหลักฐาน', 'folder', 'c-gold'],
+    [o.overall.average == null ? '–' : o.overall.average.toFixed(2), 'ระดับเฉลี่ย (เต็ม 5)', 'star', 'c-sky']]);
+  var dash = el(rest, 'div', 'dash');
+
+  var ready = panel(dash, 'ความพร้อมโดยรวม');
+  var donut = el(ready, 'div', 'donut');
+  var total = o.overall.total || 1;
+  var ok = o.status['พร้อม'] * 100 / total, mid = o.status['ต้องเติม'] * 100 / total;
+  var ring = el(donut, 'div', 'ring');
+  ring.style.background = 'conic-gradient(#1f7a4d 0 ' + ok + '%,#e0a526 ' + ok + '% ' + (ok + mid) + '%,#c23b3b ' + (ok + mid) + '% 100%)';
+  var hole = el(ring, 'div');
+  el(hole, 'b', '', Math.round(ok) + '%');
+  el(hole, 'span', 'm', 'สถานะพร้อม');
+  var legend = el(donut, 'div', 'legend');
+  [['#1f7a4d', 'พร้อม'], ['#e0a526', 'ต้องเติม'], ['#c23b3b', 'เร่งด่วน']].forEach(function (x) {
+    var row = el(legend, 'div');
+    el(row, 'i').style.background = x[0];
+    row.appendChild(document.createTextNode(x[1] + ' ' + o.status[x[1]] + ' ตัวชี้วัด'));
+  });
+
+  var stds = panel(dash, 'รายมาตรฐาน');
+  o.standards.forEach(function (st, i) {
+    var sent = counts(ofStandard(i + 1));
+    var b = el(stds, 'button', 'std ' + ['c-blue', 'c-gold', 'c-green'][i]);
+    b.type = 'button';
+    el(b, 'span', '', 'มาตรฐานที่ ' + (i + 1) + ' ' + STD[i + 1]);
+    el(b, 'b', '', st.average == null ? '–' : (st.average * 20).toFixed(0) + '%');
+    el(b, 'small', '', 'ประเมินแล้ว ' + st.rated + '/' + st.total + ' · ส่งแล้ว ' + sent.sent + '/' + sent.total + ' ข้อ');
+    b.onclick = function () { go('s' + (i + 1)); };
+  });
+
+  var events = panel(dash, 'กำหนดการ');
+  var feed = el(events, 'div', 'feed');
+  o.events.filter(function (e) { return daysLeft(e.date) >= 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (e) {
+    var row = el(feed, 'div', '', thaiDate(e.date) + ' · ' + e.title);
+    if (e.note) el(row, 'div', 'm', e.note);
+  });
+  if (!feed.firstChild) el(events, 'div', 'm', 'ยังไม่มีกำหนดการ');
+
+  var news = panel(dash, 'ข่าวสาร / ประกาศ');
+  var list = el(news, 'div', 'feed');
+  o.news.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).forEach(function (e) {
+    var row = el(list, 'div', '', thaiDate(e.date) + ' · ' + e.title);
+    if (e.body) el(row, 'div', 'm', e.body);
+  });
+  if (!list.firstChild) el(news, 'div', 'm', 'ยังไม่มีประกาศ');
+}
+
+function showStandard(n) {
+  var box = pages['s' + n];
+  box.textContent = '';
+  var list = ofStandard(n), c = counts(list);
+  el(box, 'h2', 'sec', 'มาตรฐานที่ ' + n + ' ' + STD[n]);
+  el(box, 'div', 'm', 'มอบหมายแล้ว ' + c.assigned + '/' + c.total + ' ข้อ · ส่งแล้ว ' + c.sent + ' · ผ่านแล้ว ' + c.passed);
+  list.forEach(function (ind) { group(box, ind, ind.items); });
+}
+
+function showMine() {
+  var box = pages.mine;
+  box.textContent = '';
+  open = null;
+  if (!me) { el(box, 'div', 'c', 'เลือกชื่อของคุณด้านบน เพื่อดูข้อที่รับผิดชอบ'); return; }
+  var mine = 0, sent = 0, passed = 0;
+  var sum = el(box, 'div', 'sum');
+  el(box, 'div', 'm', 'กด ส่งงาน ที่ข้อที่ต้องการ ไฟล์จะเข้าโฟลเดอร์พักก่อน ผู้ดูแลระบบตรวจผ่านแล้วจึงขึ้นให้กรรมการเห็น');
+  data.indicators.forEach(function (ind) {
+    var items = ind.items.filter(function (i) { return i.owners.indexOf(me) >= 0; });
+    items.forEach(function (i) { if (i.sent) sent++; if (statusOf(ind, i)[1] === 'done') passed++; });
+    if (items.length) { mine += items.length; group(box, ind, items, true); }
+  });
+  [[mine, 'ข้อที่รับผิดชอบ'], [sent, 'ส่งแล้ว'], [passed, 'ผ่านแล้ว']].forEach(function (x) {
+    var cell = el(sum, 'div', '', x[1]);
+    cell.insertBefore(document.createElement('b'), cell.firstChild).textContent = String(x[0]);
+  });
+  if (!mine) el(box, 'div', 'c', 'ยังไม่มีข้อที่มอบหมายให้คุณ แจ้งผู้ดูแลระบบให้มอบหมายก่อน จึงส่งงานได้');
+}
+
+// Every page is built once and the menu only shows or hides it, so typing is never lost by switching.
+function render(d, done) {
+  data = d;
+  open = null;
+  main.textContent = '';
+  document.getElementById('app').className = 'app';
+  drawNav();
+  if (done) el(main, 'div', 'c ok', done);
+  whoCard = el(main, 'div', 'c');
+  var row = el(whoCard, 'div', 'who');
+  var label = el(row, 'label', '', 'ชื่อของคุณ');
+  var who = el(row, 'select');
+  who.id = 'who'; label.htmlFor = 'who';
+  option(who, '', '– เลือกชื่อ –');
+  d.names.forEach(function (n) { option(who, n, n); });
+  who.value = d.names.indexOf(me) >= 0 ? me : '';
+  me = who.value;
+  if (!d.names.length) el(row, 'div', 'm', 'ยังไม่มีรายชื่อครู แจ้งผู้ดูแลระบบให้เพิ่มก่อน');
+  who.onchange = function () {
+    me = who.value;
+    try { localStorage.setItem('teacherName', me); } catch (e) {}
+    showMine();
+  };
+  pages = {};
+  ['all', 'mine', 's1', 's2', 's3'].forEach(function (id) { pages[id] = el(main, 'div'); });
+  showOverview();
+  showMine();
+  [1, 2, 3].forEach(showStandard);
+  go(tab);
+}
+
+function load(done) {
+  key = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+  if (!key) return askPassword();
+  if (!done) { bare(); main.textContent = ''; el(main, 'div', 'c', 'กำลังโหลด...'); }
+  call('teacherForm', [key]).then(function (d) { render(d, done); }).catch(function (e) {
+    if (e.server) return askPassword(e.message);
+    bare();
+    main.textContent = '';
+    var c = el(main, 'div', 'c', 'โหลดไม่ได้ ตรวจอินเทอร์เน็ต');
+    el(c, 'button', '', 'ลองอีกครั้ง').onclick = function () { load(); };
+  });
+}
+window.onhashchange = function () { tab = 'all'; load(); };
 load();
 </script>
 </body>

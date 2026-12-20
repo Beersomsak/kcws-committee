@@ -188,6 +188,10 @@
   .past { opacity: .6; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px; color: #fff; max-width: calc(100% - 32px); display: none; z-index: 9; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
   #tabbar { display: none; }
+  .as-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid #e3e8f2; }
+  .as-item > div { flex: 1 1 100%; }
+  .as-item select { width: auto; }
+  summary { cursor: pointer; }
   @media (max-width: 760px) {
     .app { display: block; }
     body { font-size: 16px; }
@@ -297,7 +301,7 @@
     <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<span class="pwbox"><input name="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
     <p class="err" role="alert"></p>
     <button class="btn gold">เข้าสู่ระบบ</button>
-    <p><a href="../public/">ดูภาพรวม (ไม่ต้อง login)</a></p>
+    <p><a href="../">← หน้าแรก</a></p>
   </form>
 </div>
 <div id="busy" role="status" aria-live="polite" hidden><div><i></i><b></b><small></small></div></div>
@@ -362,7 +366,7 @@ var PAGES = [
   ['เอกสารและหลักฐาน'], ['evidence', 'หลักฐานประกอบ', 'folder'], ['bp', 'Best Practice', 'star'], ['sar', 'รายงาน SAR', 'file'], ['tasks', 'Checklist งาน', 'check'],
   ['สื่อสาร'], ['calendar', 'ปฏิทิน / แผนงาน', 'calendar'], ['news', 'ข่าวสาร / ประกาศ', 'news']
 ];
-var ADMIN_PAGES = [['ทีมครู'], ['review', 'มอบหมายและตรวจงาน', 'check'], ['การเผยแพร่'], ['share', 'สำหรับคณะกรรมการ', 'link'], ['ระบบ'], ['access', 'บัญชีผู้ใช้ / รหัสผ่าน', 'school'], ['log', 'ประวัติการแก้ไข', 'clock']];
+var ADMIN_PAGES = [['ทีมครู'], ['assign', 'มอบหมายรายข้อ', 'edit'], ['review', 'ตรวจงาน', 'check'], ['การเผยแพร่'], ['share', 'สำหรับคณะกรรมการ', 'link'], ['ระบบ'], ['settings', 'ตั้งค่า', 'list'], ['access', 'บัญชีผู้ใช้ / รหัสผ่าน', 'school'], ['log', 'ประวัติการแก้ไข', 'clock']];
 var ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   school: 'M3 21h18M5 21V8l7-5 7 5v13M10 21v-5h4v5M9 10h.01M15 10h.01',
@@ -545,6 +549,9 @@ var views = {
     var p1 = open.filter(function (t) { return t.priority === 'P1'; });
     return [
       countdown(), shareNotice(),
+      isAdmin() && data.indicators.some(function (x) { return (reviewOf(x) || {}).state === 'submitted'; }) && h('div', { class: 'card notice on' },
+        h('b', {}, 'งานรอตรวจ ' + data.indicators.filter(function (x) { return (reviewOf(x) || {}).state === 'submitted'; }).length + ' ตัวชี้วัด'),
+        h('button', { class: 'btn', onclick: function () { go('review'); } }, 'ไปตรวจงาน')),
       h('div', { class: 'grid stats' },
         stat('medal', 'c-purple', '3', 'มาตรฐาน', 100),
         stat('list', 'c-blue', String(all.length), 'ตัวชี้วัด', 100),
@@ -797,7 +804,7 @@ function countdown() {
 function shareNotice() {
   if (!isAdmin()) return null;
   return data.shareEnabled
-    ? h('div', { class: 'card notice on' }, h('div', {}, h('b', {}, 'ลิงก์กรรมการเปิดอยู่'), h('div', { class: 'muted' }, 'ใครมีลิงก์ก็เปิดดูได้ ปิดเมื่อประเมินเสร็จ')),
+    ? h('div', { class: 'card notice on' }, h('div', {}, h('b', {}, 'ลิงก์กรรมการเปิดอยู่'), h('div', { class: 'muted' }, 'ใครกดปุ่มผู้ประเมินที่หน้าแรกก็เปิดดูได้ ปิดเมื่อประเมินเสร็จ')),
         h('button', { class: 'btn', onclick: function () { go('share'); } }, 'จัดการลิงก์'))
     : h('div', { class: 'card notice off muted' }, 'ลิงก์กรรมการ: ปิดอยู่');
 }
@@ -844,7 +851,8 @@ views.share = function () {
   }
   function act(action, label, cls) {
     var b = h('button', { class: 'btn ' + cls, onclick: function () {
-      if (action === 'rotate' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้งเพื่อยืนยัน'; return; }
+      var warn = { rotate: 'ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้งเพื่อยืนยัน', open: 'ใครก็เข้าดูได้โดยไม่ต้องมีรหัส กดอีกครั้งเพื่อยืนยัน' }[action];
+      if (warn && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = warn; return; }
       call('setShare', [action], function (s) { share = s; toast('บันทึกแล้ว', true); render(); });
     } }, label);
     return b;
@@ -867,12 +875,14 @@ views.share = function () {
             ? [linkRow('ลิงก์หลัก (GitHub)', share.pages + '#k=' + share.token),
                linkRow('ลิงก์สำรอง (Google)', share.url + '?k=' + share.token)]
             : h('p', { class: 'muted' }, 'ยังไม่ได้ติดตั้งหน้ากรรมการ'),
-          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
+          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', '')),
+          h('div', {}, 'ปุ่ม ผู้ประเมิน ที่หน้าแรก: ', h('span', { class: 'badge b-' + (share.open ? 'ok' : 'none') }, share.open ? 'เข้าได้โดยไม่ต้องมีรหัส' : 'ล็อกอยู่')),
+          h('div', { class: 'links' }, share.open ? act('lock', 'ล็อกปุ่มผู้ประเมิน', '') : act('open', 'เปิดปุ่มผู้ประเมิน', 'gold'))]
         : h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold'))),
     suggestionBox(),
     h('div', { class: 'card' },
       h('b', {}, 'กรรมการเห็น'),
-      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, รายการหลักฐานตามเกณฑ์, โฟลเดอร์หลักฐานของทุกตัวชี้วัดและโฟลเดอร์ที่จับคู่ไว้ (เห็นโดยไม่ต้องติ๊ก), ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
+      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, รายการหลักฐานตามเกณฑ์, โฟลเดอร์หลักฐานของทุกตัวชี้วัดและโฟลเดอร์ที่จับคู่ไว้ (เห็นโดยไม่ต้องติ๊ก), ไฟล์ครูที่กดผ่านแล้ว (ไม่มีชื่อผู้ส่ง), ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
       h('b', {}, 'ก่อนติ๊กลิงก์'),
       h('div', {}, 'เปิดโฟลเดอร์ดูให้ครบว่าไม่มีข้อมูลนักเรียน รวมถึงโฟลเดอร์ย่อยและ shortcut ใครที่ได้ลิงก์ต่อจากกรรมการก็เห็นได้'))
   ];
@@ -949,19 +959,18 @@ function ownerField(get, set) {
     if (!chips.firstChild && !canEdit()) chips.appendChild(h('span', { class: 'muted' }, 'ยังไม่ระบุ'));
   }
   paint();
-  var input = h('input', { type: 'text', placeholder: 'พิมพ์ชื่อ', 'aria-label': 'เพิ่มผู้รับผิดชอบ' });
-  function add() {
-    var name = input.value.trim();
-    if (!name) return;
-    var list = names();
-    if (list.indexOf(name) < 0) list.push(name);
+  // Only roster names reach the teacher page, so they are picked, not typed.
+  var input = h('select', { 'aria-label': 'เพิ่มผู้รับผิดชอบ' }, h('option', { value: '' }, '+ เลือกครู'),
+    (data.roster || []).map(function (n) { return h('option', { value: n }, n); }));
+  input.onchange = function () {
+    var name = input.value, list = names();
+    input.value = '';
+    if (!name || list.indexOf(name) >= 0) return;
+    list.push(name);
     if (list.join('\n').length > 500) return toast('รายชื่อยาวเกินไป', false);
-    set(list.join('\n')); input.value = ''; paint();
-  }
-  input.onchange = add;
-  input.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } };
-  return h('div', { class: 'f ck-ownerbox' }, h('span', {}, 'ผู้รับผิดชอบ'), chips,
-    canEdit() && h('div', { class: 'ck-add' }, input, h('button', { type: 'button', class: 'btn', onclick: add }, 'เพิ่มชื่อ')));
+    set(list.join('\n')); paint();
+  };
+  return h('div', { class: 'f ck-ownerbox' }, h('span', {}, 'ผู้รับผิดชอบ'), chips, canEdit() && h('div', { class: 'ck-add' }, input));
 }
 
 // Built once per page view: only the folder links and the count repaint, so typing is never interrupted.
@@ -1166,56 +1175,101 @@ views.mywork = function () {
     }) : h('p', { class: 'muted' }, 'ยังไม่ได้รับมอบหมายตัวชี้วัด แจ้งแอดมิน')];
 };
 
-// The admin's side: who is responsible, what has come in, accept or return.
-views.review = function () {
-  var title = h('h2', {}, 'มอบหมายและตรวจงาน');
-  if (!accounts) {
-    call('listAccounts', [], function (r) { accounts = r; render(); });
-    return [title, h('p', { class: 'muted' }, 'กำลังโหลด…')];
-  }
-  if (!teacherShare) {
-    call('teacherLink', [''], function (r) { teacherShare = r; render(); });
-    return [title, h('p', { class: 'muted' }, 'กำลังโหลด…')];
-  }
-  var teachers = teacherShare.names.concat(accounts.filter(function (a) { return a.role === 'editor'; }).map(function (a) { return a.username; }))
-    .filter(function (n, i, all) { return all.indexOf(n) === i; });
-  var count = function (state) { return data.indicators.filter(function (x) { return (reviewOf(x) || {}).state === state; }).length; };
-  return [title,
-    h('p', {}, 'รอตรวจ ' + count('submitted') + ' · ส่งกลับ ' + count('returned') + ' · รับแล้ว ' + count('accepted') + ' จาก ' + data.indicators.length),
-    teacherLinkCard(),
+// Who is responsible for each evidence item. The teacher page lists these to the person picked.
+var assignOpen = {};
+function ownersOf(x, key) {
+  try { return String((JSON.parse(x.itemNotes || '{}')[key] || {}).owner || '').split('\n').filter(Boolean); } catch (e) { return []; }
+}
+function setOwners(x, key, list) {
+  var patch = {};
+  patch[key] = { owner: list.join('\n') };
+  call('updateRow', ['indicators', x.id, { itemNotes: JSON.stringify(patch) }], function (row) {
+    x.itemNotes = row.itemNotes;
+    addLog('แก้', 'indicators', x.id, 'itemNotes', '');
+    toast('บันทึกแล้ว', true); render();
+  });
+}
+views.assign = function () {
+  var roster = data.roster || [];
+  return [h('h2', {}, 'มอบหมายผู้รับผิดชอบรายข้อ'),
+    !roster.length && h('div', { class: 'card item' }, 'ยังไม่มีรายชื่อครู ',
+      h('button', { class: 'btn gold', onclick: function () { go('settings'); } }, 'เพิ่มรายชื่อ')),
     data.indicators.map(function (x) {
-      var r = reviewOf(x), have = assigneesOf(x);
-      var names = teachers.concat(have.filter(function (u) { return teachers.indexOf(u) < 0; }));
+      var items = (RUBRIC[x.id] || { ev: [] }).ev;
+      var have = items.filter(function (t) { return ownersOf(x, checkKey('e', t)).length; }).length;
+      var box = h('details', { class: 'card item', open: assignOpen[x.id] },
+        h('summary', {}, h('b', {}, x.id + ' ' + x.name), h('span', { class: 'muted' }, ' · มอบแล้ว ' + have + '/' + items.length + ' ข้อ')),
+        items.map(function (t, i) {
+          var key = checkKey('e', t), owners = ownersOf(x, key);
+          var add = h('select', { 'aria-label': 'เพิ่มครู ' + x.id + ' ข้อ ' + (i + 1) }, h('option', { value: '' }, '+ เลือกครู'),
+            roster.filter(function (n) { return owners.indexOf(n) < 0; }).map(function (n) { return h('option', { value: n }, n); }));
+          add.onchange = function () { if (add.value) setOwners(x, key, owners.concat(add.value)); };
+          return h('div', { class: 'as-item' }, h('div', {}, (i + 1) + '. ' + t),
+            h('span', { class: 'ck-owners' }, owners.map(function (n) {
+              return h('span', { class: 'ck-owner' }, n, h('button', { type: 'button', 'aria-label': 'ลบ ' + n, onclick: function () {
+                setOwners(x, key, owners.filter(function (o) { return o !== n; }));
+              } }, '✕'));
+            })), roster.length ? add : null);
+        }));
+      box.ontoggle = function () { assignOpen[x.id] = box.open; };
+      return box;
+    })];
+};
+
+views.review = function () {
+  var list = data.indicators.filter(function (x) {
+    return reviewOf(x) || (data.sent || []).some(function (r) { return r.indicator === x.id; });
+  });
+  var count = function (state) { return data.indicators.filter(function (x) { return (reviewOf(x) || {}).state === state; }).length; };
+  return [h('h2', {}, 'ตรวจงานที่ส่ง'),
+    h('p', {}, 'รอตรวจ ' + count('submitted') + ' · ส่งกลับ ' + count('returned') + ' · รับแล้ว ' + count('accepted')),
+    !list.length && h('p', { class: 'muted' }, 'ยังไม่มีงานส่งเข้ามา'),
+    list.map(function (x) {
+      var r = reviewOf(x);
       var reply = h('textarea', { rows: '2', maxlength: '1000', 'aria-label': 'ข้อความถึงครู ' + x.id });
       var decide = function (action, done) { sendReview('reviewIndicator', [x.id, action, reply.value], x, done); };
       return h('div', { class: 'card item' },
         h('b', {}, x.id + ' ' + x.name), h('div', {}, reviewBadge(x)), reviewNote(x),
-        h('details', {}, h('summary', {}, 'ครูผู้รับผิดชอบ: ' + (have.join(', ') || 'ยังไม่มี')),
-          names.map(function (u) {
-            var box = h('input', { type: 'checkbox', checked: have.indexOf(u) >= 0, style: 'width:auto;margin:0 8px 0 0' });
-            box.onchange = function () {
-              var next = assigneesOf(x).filter(function (n) { return n !== u; });
-              if (box.checked) next.push(u);
-              sendReview('updateRow', ['indicators', x.id, { assignees: next.length ? JSON.stringify(next) : '' }], x, 'บันทึกผู้รับผิดชอบแล้ว');
-            };
-            return h('label', { style: 'display:block;padding:6px 0' }, box, ' ' + u);
-          })),
+        sentBox(x.id, true),
         r && h('div', { class: 'no-print' }, h('label', { class: 'f' }, 'ข้อความถึงครู', reply),
           h('div', { class: 'links' },
             r.state === 'submitted' && h('button', { class: 'btn gold', onclick: function () { decide('accept', 'รับงานแล้ว'); } }, 'รับแล้ว'),
-            r.state !== 'returned' && h('button', { class: 'btn', onclick: function () { decide('return', 'ส่งกลับแล้ว'); } }, 'ส่งกลับให้แก้'))),
-        sentBox(x.id),
-        h('div', {}, h('button', { class: 'btn', onclick: function () { openEval(x.id); } }, 'ดูรายละเอียด')));
+            r.state !== 'returned' && h('button', { class: 'btn', onclick: function () { decide('return', 'ส่งกลับแล้ว'); } }, 'ส่งกลับให้แก้'))));
     })];
 };
 
+views.settings = function () {
+  if (!teacherShare) {
+    call('teacherLink', [''], function (r) { teacherShare = r; render(); });
+    return [h('p', { class: 'muted' }, 'กำลังโหลด…')];
+  }
+  var t = teacherShare;
+  return [h('h2', {}, 'ตั้งค่า'),
+    codeCard('รหัสผ่านครู', t.hasPass, 'setTeacherPass', 'ครูใช้รหัสนี้เข้าหน้าส่งงาน เปลี่ยนรหัสแล้วทุกคนต้องใส่ใหม่'),
+    teacherLinkCard()];
+};
+
+function codeCard(title, isSet, fn, help) {
+  var input = h('input', { type: 'password', autocomplete: 'new-password', 'aria-label': title });
+  return h('div', { class: 'card item no-print' }, h('h3', {}, title),
+    h('div', { class: 'muted' }, (isSet ? 'ตั้งแล้ว · ' : 'ยังไม่ได้ตั้ง · ') + help),
+    h('label', { class: 'f' }, 'รหัสใหม่ (อย่างน้อย 6 ตัว)', input),
+    h('button', { class: 'btn gold', onclick: function () {
+      call(fn, [input.value], function (r) { teacherShare = r; toast('ตั้งรหัสแล้ว', true); render(); });
+    } }, 'บันทึกรหัส'));
+}
+
 // What teachers sent through their link. Files stay private until an admin approves them.
-function sentBox(id) {
+function sentBox(id, open) {
   var rows = (data.sent || []).filter(function (r) { return r.indicator === id; });
   if (!rows.length) return null;
-  return h('details', {}, h('summary', {}, 'ครูส่งเข้ามา ' + rows.length + ' รายการ'),
+  var itemOf = function (key) {
+    return (RUBRIC[id] || { ev: [] }).ev.filter(function (t) { return checkKey('e', t) === key; })[0];
+  };
+  return h('details', { open: open }, h('summary', {}, 'ครูส่งเข้ามา ' + rows.length + ' รายการ'),
     rows.slice().reverse().map(function (r) {
       return h('div', { style: 'padding:6px 0' },
+        itemOf(r.item) && h('b', {}, itemOf(r.item)),
         h('div', { class: 'muted' }, r.name + ' · ' + r.at),
         r.text && h('div', { style: 'white-space:pre-wrap' }, r.text),
         r.url && link(r.url, r.file + ' ↗'),
@@ -1242,7 +1296,7 @@ function teacherLinkCard() {
   var names = h('textarea', { rows: '6', 'aria-label': 'รายชื่อครู', value: t.names.join('\n') });
   var url = t.url + '#t=' + t.token;
   return h('div', { class: 'card item' },
-    h('h3', {}, 'ลิงก์ส่งงานครู (ไม่ต้องเข้าสู่ระบบ)'),
+    h('h3', {}, 'รายชื่อครู และลิงก์ส่งงาน'),
     h('div', { class: 'muted' }, t.enabled ? 'เปิดอยู่ ใครมีลิงก์ก็ส่งได้และเลือกชื่อใครก็ได้ ส่งให้เฉพาะครู' : 'ปิดอยู่'),
     t.enabled && h('div', { style: 'word-break:break-all' }, link(url, url)),
     h('div', { class: 'links no-print' },

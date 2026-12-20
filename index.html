@@ -5,102 +5,56 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>โรงเรียนกุดชุมวิทยาคม · การประเมินคุณภาพภายนอก</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<title>ระบบเตรียมรับการประเมินคุณภาพภายนอก · โรงเรียนกุดชุมวิทยาคม</title>
+<script>
+// Evaluator links handed out earlier point here with #k=; send them on to the evaluator page.
+if (/(^|&)k=/.test(location.hash.slice(1))) location.replace('evaluator/' + location.hash);
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1d2433;--muted:#6a6f7b;--bg:#f5f3ee;--line:#e4ded0;--navy:#16335f;--navy-d:#0e2344;--gold:#b38728;--gold-l:#efe3c2;--ok:#2d6a4d;--ok-l:#e5efe9}
+/* Same palette and shapes as the admin site and its sign-in page. */
+:root{--ink:#13233f;--muted:#5d6b85;--line:#dbe4f3;--navy:#123a7a;--navy-d:#071d4a;--blue:#1d5fd0;--gold:#c99a2e;--gold-b:#f2c95c;--gold-l:#f8ecc6}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Sarabun","Leelawadee UI",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.7}
-.hd{background:var(--navy-d);border-bottom:4px solid var(--gold);color:#fff}
-.hd .in{max-width:920px;margin:auto;padding:26px 20px;display:flex;gap:20px;align-items:center}
-.hd img{width:88px;height:auto;flex-shrink:0}
-.hd .eb{color:var(--gold-l);font-size:13px;letter-spacing:.04em}
-.hd h1{font-family:"Noto Serif Thai",serif;font-weight:600;font-size:28px;margin:2px 0 4px;line-height:1.35}
-.hd p{margin:0;color:#c9d3e3;font-size:14px}
-.w{max-width:920px;margin:auto;padding:8px 20px 40px}
-h2{font-family:"Noto Serif Thai",serif;font-weight:600;font-size:21px;color:var(--navy);margin:34px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);position:relative}
-h2::after{content:"";position:absolute;left:0;bottom:-1px;width:72px;height:3px;background:var(--gold)}
-.c{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
-.n{display:inline-block;font-family:"Noto Serif Thai",serif;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:0 8px;font-weight:600;margin-right:10px;font-size:15px}
-.l{display:inline-block;background:var(--ok-l);color:var(--ok);border-radius:999px;padding:0 12px;font-size:13px;margin-left:8px;font-weight:500;white-space:nowrap}
-a{color:var(--navy);display:block;margin-top:8px;padding-left:14px;border-left:2px solid var(--gold);overflow-wrap:anywhere;text-decoration:none}
-a:hover{text-decoration:underline}
-.m{color:var(--muted);margin-top:8px;font-size:14.5px}
-.ft{text-align:center;color:var(--muted);font-size:13px;margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
-button{font:inherit;margin-top:10px;padding:7px 18px;border:0;border-radius:6px;background:var(--navy);color:#fff;cursor:pointer}
-@media(max-width:600px){.hd .in{padding:18px 14px;gap:14px}.hd img{width:60px}.hd h1{font-size:22px}.w{padding:4px 12px 32px}h2{font-size:18px}}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font:16.5px/1.6 Sarabun,"Leelawadee UI",sans-serif;color:var(--ink);background:linear-gradient(160deg,#0b2a66,#051a3f) fixed}
+.head{color:#fff;text-align:center;padding:40px 20px 26px}
+.seal{display:inline-grid;place-items:center;width:128px;height:128px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.12),0 0 0 6px var(--gold-b),0 10px 30px rgba(0,0,0,.35)}
+.seal img{width:98px;height:auto}
+h1{font:600 26px/1.5 "Noto Serif Thai",serif;margin:22px 0 0}
+h1 span{display:block;font-size:19px;font-weight:500;color:var(--gold-b)}
+.school{margin:12px auto 0;padding-top:10px;max-width:320px;border-top:1px solid rgba(242,201,92,.4);color:#dce7fa;font-size:17.5px}
+main{width:100%;max-width:500px;margin:0 auto;padding:0 16px;flex:1}
+.panel{background:#fff;border-radius:18px;border-top:4px solid #e0a526;box-shadow:0 14px 40px rgba(0,0,0,.30);overflow:hidden}
+.panel p{margin:0;padding:14px 22px 6px;font-size:14px;color:var(--muted)}
+.go{display:grid;grid-template-columns:48px 1fr 20px;gap:14px;align-items:center;margin:8px 12px;padding:12px;border-radius:14px;color:inherit;text-decoration:none;border:1px solid var(--line)}
+.go:last-child{margin-bottom:14px}
+.go svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.go .ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;color:#fff}
+.go:nth-of-type(1) .ic{background:linear-gradient(135deg,#2f8cf0,#1450b8)}
+.go:nth-of-type(2) .ic{background:linear-gradient(135deg,#2fbf6b,#16783f)}
+.go:nth-of-type(3) .ic{background:linear-gradient(135deg,#e7ae3c,#a87512)}
+.go b{display:block;font:600 18.5px/1.4 "Noto Serif Thai",serif;color:var(--navy-d)}
+.go small{display:block;font-size:14px;color:var(--muted)}
+.go .ar{width:20px;height:20px;color:var(--gold)}
+.go:hover,.go:focus-visible{background:#f5f8fe;border-color:var(--gold-b)}
+.go:focus-visible{outline:3px solid var(--gold-l);outline-offset:1px}
+footer{text-align:center;color:rgba(220,231,250,.75);font-size:13.5px;padding:26px 16px 30px}
+@media(max-width:520px){.head{padding:30px 16px 22px}.seal{width:108px;height:108px}.seal img{width:82px}h1{font-size:21px}h1 span{font-size:16.5px}.go{grid-template-columns:42px 1fr 18px;gap:12px;margin:8px 10px}.go .ic{width:42px;height:42px}.go b{font-size:17px}}
 </style>
 </head>
 <body>
-<header class="hd"><div class="in"><img src="logo.webp" alt="ตราโรงเรียนกุดชุมวิทยาคม"><div>
-<div class="eb">เอกสารประกอบการประเมินคุณภาพภายนอก</div><h1>โรงเรียนกุดชุมวิทยาคม</h1>
-<p>ข้อมูลสำหรับคณะกรรมการประเมิน · สำนักงานรับรองมาตรฐานและประเมินคุณภาพการศึกษา (สมศ.)</p></div></div></header>
-<div class="w">
-<main id="main"></main>
-<div class="ft">งานประกันคุณภาพการศึกษา โรงเรียนกุดชุมวิทยาคม</div>
-</div>
-<script>
-// No school data lives in this file. It is fetched at view time and only with a valid key.
-var API = 'https://script.google.com/macros/s/AKfycbz7_m3j1tlfCvh-Y1wNJX4aPUw2Fz7A3DMO_AQyrksRHhFB55XFwZKJZvOyxXMnfvV0NQ/exec';
-var main = document.getElementById('main');
-var run = 0;
-function el(parent, tag, cls, text) {
-  var n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text) n.textContent = text;
-  return parent.appendChild(n);
-}
-function links(parent, list) {
-  list.forEach(function (l) {
-    if (!/^https:\/\//.test(l.url)) return;
-    var a = el(parent, 'a', '', l.text + ' ↗');
-    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  });
-}
-function message(text, retry) {
-  main.textContent = '';
-  var c = el(main, 'div', 'c', text);
-  if (retry) { el(c, 'br'); el(c, 'button', '', 'ลองใหม่').onclick = load; }
-}
-function render(d) {
-  main.textContent = '';
-  d.standards.forEach(function (s) {
-    el(main, 'h2', '', s.title);
-    s.indicators.forEach(function (x) {
-      var c = el(main, 'div', 'c');
-      el(c, 'span', 'n', x.id);
-      c.appendChild(document.createTextNode(x.name));
-      if (x.level) el(c, 'span', 'l', 'ประเมินตนเอง ระดับ ' + x.level);
-      links(c, x.links);
-      x.notes.forEach(function (t) { el(c, 'div', 'm', t); });
-    });
-  });
-  if (d.general.length) {
-    el(main, 'h2', '', 'เอกสารภาพรวม และ SAR');
-    links(el(main, 'div', 'c'), d.general);
-  }
-}
-function load() {
-  var mine = ++run;
-  var key = new URLSearchParams(location.hash.slice(1)).get('k');
-  if (!key) return message('ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่จากโรงเรียน');
-  message('กำลังโหลด...');
-  fetch(API + '?format=json&k=' + encodeURIComponent(key))
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) {
-      if (mine !== run) return;
-      if (d.error || !d.standards) return message('ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่จากโรงเรียน');
-      render(d);
-    })
-    .catch(function () {
-      if (mine !== run) return;
-      message('เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true);
-    });
-}
-addEventListener('hashchange', load);
-load();
-</script>
+<header class="head">
+<div class="seal"><img src="logo.webp" alt="ตราโรงเรียนกุดชุมวิทยาคม"></div>
+<h1>ระบบเตรียมรับการประเมินคุณภาพภายนอก<span>สมศ. รอบ 5</span></h1>
+<div class="school">โรงเรียนกุดชุมวิทยาคม</div>
+</header>
+<main>
+<nav class="panel" aria-label="เลือกส่วนที่จะเข้าใช้">
+<p>เลือกส่วนที่จะเข้าใช้งาน</p>
+<a class="go" href="evaluator/"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span><span><b>ผู้ประเมิน</b><small>ดูหลักฐานทั้ง 16 ตัวชี้วัด และให้ข้อเสนอแนะ</small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path class="ar" d="M9 6l6 6-6 6"/></svg></a>
+<a class="go" href="submit/"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg></span><span><b>ครูผู้รับผิดชอบ</b><small>ดูข้อที่ได้รับมอบหมาย และส่งงาน (ใช้รหัสผ่านครู)</small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<a class="go" href="admin/"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>ผู้ดูแลระบบ</b><small>มอบหมายงาน ตรวจงาน และตั้งค่าระบบ</small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</nav>
+</main>
+<footer>งานประกันคุณภาพการศึกษา โรงเรียนกุดชุมวิทยาคม</footer>
 </body>
 </html>
