@@ -230,6 +230,8 @@ function sendForm(card, ind, item) {
   var btn = el(box, 'button', 'wide gold', 'ส่ง');
   var note = el(box, 'div', 'm');
   function say(msg, cls) { note.textContent = msg; note.className = cls || 'm'; }
+  // Kept across a retry, so the files of one hand-in stay together.
+  var sentSome = false;
   btn.onclick = function () {
     var list = Array.prototype.slice.call(files.files);
     if (!list.length && !text.value.trim()) return say('พิมพ์รายละเอียด หรือแนบไฟล์', 'bad');
@@ -241,10 +243,11 @@ function sendForm(card, ind, item) {
       return chain.then(function () {
         say('กำลังส่ง ' + (done + 1) + '/' + total + ' ...');
         return (file ? readFile(file) : Promise.resolve('')).then(function (data) {
-          return call('teacherSend', [key, { indicator: ind.id, item: item.key, name: me, text: done ? '' : text.value, file: file ? file.name : '' }, data]);
-        }).then(function () { done++; });
+          return call('teacherSend', [key, { indicator: ind.id, item: item.key, name: me, text: done ? '' : text.value, file: file ? file.name : '', more: sentSome || done > 0 }, data]);
+        }).then(function () { done++; sentSome = true; });
       });
     }, Promise.resolve()).then(function () {
+      sentSome = false;
       say('✔ ส่งแล้ว', 'ok');
       load('✔ ส่งแล้ว: ' + ind.id + ' ' + item.text);
     }).catch(function (e) {
