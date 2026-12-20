@@ -67,7 +67,9 @@ button.std:last-child{margin:0}
 button.std b{grid-column:2;grid-row:1/span 2;font:600 24px "Noto Serif Thai",serif}
 button.std small{opacity:.92;font-size:12.5px}
 .feed>div{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.feed>div:first-child{border-top:0;padding-top:0}
-.who{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}.who label{margin:0}.who select{flex:1 1 220px;width:auto;margin:0}
+.who{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}.who label{margin:0}.pick{position:relative;flex:1 1 220px}.pick input{margin:0}
+.pick .list{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:280px;overflow-y:auto;z-index:10;background:#fff;border:1px solid #c8d6ee;border-radius:10px;box-shadow:var(--shadow)}
+.pick .list div{padding:8px 12px;cursor:pointer}.pick .list div.at{background:#eef3fc;color:var(--navy-d)}.pick .list div.m{cursor:default}
 .who .m{flex:1 1 100%}
 .own{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
 .own span{background:#eef3fc;border:1px solid var(--line);color:var(--navy-d);border-radius:999px;padding:0 10px}
@@ -124,6 +126,57 @@ function call(fn, args) {
 function option(select, value, text) {
   el(select, 'option', '', text).value = value;
 }
+// Teacher picker: type any part of the name to narrow the list, then tap it or press Enter.
+function namePicker(parent, names, value, onPick) {
+  var box = el(parent, 'div', 'pick');
+  var input = el(box, 'input');
+  var list = el(box, 'div', 'list');
+  var shown = [], at = 0;
+  input.id = 'who'; input.type = 'text'; input.autocomplete = 'off'; input.value = value;
+  input.placeholder = 'พิมพ์ชื่อเพื่อค้นหา';
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', 'who-list');
+  list.id = 'who-list'; list.setAttribute('role', 'listbox');
+  function open(on) { list.hidden = !on; input.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function pick(name) { value = input.value = name; open(false); onPick(name); }
+  function mark(i) {
+    at = i;
+    shown.forEach(function (n, k) {
+      list.children[k].className = k === at ? 'at' : '';
+      list.children[k].setAttribute('aria-selected', k === at ? 'true' : 'false');
+    });
+    if (shown.length) list.children[at].scrollIntoView({ block: 'nearest' });
+  }
+  function draw(query) {
+    var q = query.replace(/\s+/g, '');
+    shown = names.filter(function (n) { return n.replace(/\s+/g, '').indexOf(q) >= 0; });
+    list.textContent = '';
+    shown.forEach(function (n) {
+      var row = el(list, 'div', '', n);
+      row.setAttribute('role', 'option');
+      row.onclick = function () { pick(n); input.blur(); };
+    });
+    if (!shown.length) el(list, 'div', 'm', 'ไม่พบชื่อนี้');
+    open(true);
+    mark(Math.max(shown.indexOf(value), 0));
+  }
+  open(false);
+  // Keeps the focus in the box while the list is clicked or scrolled.
+  list.onmousedown = function (e) { e.preventDefault(); };
+  input.onfocus = input.onclick = function () { if (list.hidden) { input.select(); draw(''); } };
+  input.oninput = function () { draw(input.value); };
+  input.onblur = function () { input.value = value; open(false); };
+  input.onkeydown = function (e) {
+    if (e.key === 'Escape') { input.value = value; open(false); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) return draw('');
+      if (shown.length) mark((at + (e.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length);
+    }
+    if (e.key === 'Enter' && !list.hidden) { e.preventDefault(); if (shown.length) pick(shown[at]); }
+  };
+}
+
 function readFile(file) {
   return new Promise(function (ok, bad) {
     var r = new FileReader();
@@ -449,18 +502,14 @@ function render(d, done) {
   whoCard = el(main, 'div', 'c');
   var row = el(whoCard, 'div', 'who');
   var label = el(row, 'label', '', 'ชื่อของคุณ');
-  var who = el(row, 'select');
-  who.id = 'who'; label.htmlFor = 'who';
-  option(who, '', '– เลือกชื่อ –');
-  d.names.forEach(function (n) { option(who, n, n); });
-  who.value = d.names.indexOf(me) >= 0 ? me : '';
-  me = who.value;
-  if (!d.names.length) el(row, 'div', 'm', 'ยังไม่มีรายชื่อครู แจ้งผู้ดูแลระบบให้เพิ่มก่อน');
-  who.onchange = function () {
-    me = who.value;
+  me = d.names.indexOf(me) >= 0 ? me : '';
+  namePicker(row, d.names, me, function (name) {
+    me = name;
     try { localStorage.setItem('teacherName', me); } catch (e) {}
     showMine();
-  };
+  });
+  label.htmlFor = 'who';
+  if (!d.names.length) el(row, 'div', 'm', 'ยังไม่มีรายชื่อครู แจ้งผู้ดูแลระบบให้เพิ่มก่อน');
   pages = {};
   ['all', 'mine', 's1', 's2', 's3'].forEach(function (id) { pages[id] = el(main, 'div'); });
   showOverview();
