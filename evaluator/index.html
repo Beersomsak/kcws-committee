@@ -100,7 +100,11 @@ function items(parent, list) {
   var ready = list.filter(function (i) { return i.urls.length || (i.files || []).length; }).length;
   el(parent, 'div', 's', 'หลักฐานออนไลน์ ' + ready + '/' + list.length + ' ข้อ');
   var ol = el(parent, 'ol');
-  list.forEach(function (i) {
+  list.forEach(function (i, n) {
+    if (i.extra && !(n && list[n - 1].extra)) {
+      el(parent, 'div', 's', 'รายการเพิ่มเติมตามคำสั่ง');
+      ol = el(parent, 'ol'); ol.start = n + 1;
+    }
     var li = el(ol, 'li');
     var files = i.files || [];
     if (i.urls.length === 1 && !files.length) return links(li, [{ text: i.text, url: i.urls[0] }]);

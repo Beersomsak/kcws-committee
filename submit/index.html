@@ -44,6 +44,7 @@ button.ghost{background:#fff;color:var(--navy)}
 .ret{background:var(--bad-l);color:var(--bad);padding:10px 18px;border-bottom:1px solid var(--line)}
 .it{padding:12px 18px;border-top:1px solid var(--line)}
 .hd+.it,.ret+.it{border-top:0}
+.it.sub{font-weight:600;color:var(--navy);background:#f6f9ff}
 .it .t{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .it .form{margin-top:12px;padding:14px;background:#f5f8fe;border:1px solid var(--line);border-radius:12px}
 details.more{margin-top:24px}
@@ -346,7 +347,10 @@ function group(parent, ind, items, canSend) {
   el(hd, 'span', 'code', ind.id);
   el(hd, 'h2', '', ind.name);
   if (ind.returned) el(box, 'div', 'ret', 'ผู้ดูแลระบบส่งกลับให้แก้: ' + ind.returned);
-  items.forEach(function (i) { itemCard(box, ind, i, canSend); });
+  items.forEach(function (i, n) {
+    if (i.extra && !(n && items[n - 1].extra)) el(box, 'div', 'it sub', 'รายการเพิ่มเติมตามคำสั่ง');
+    itemCard(box, ind, i, canSend);
+  });
 }
 
 function thaiDate(v) {
