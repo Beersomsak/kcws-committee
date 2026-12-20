@@ -362,7 +362,7 @@ var PAGES = [
   ['เอกสารและหลักฐาน'], ['evidence', 'หลักฐานประกอบ', 'folder'], ['bp', 'Best Practice', 'star'], ['sar', 'รายงาน SAR', 'file'], ['tasks', 'Checklist งาน', 'check'],
   ['สื่อสาร'], ['calendar', 'ปฏิทิน / แผนงาน', 'calendar'], ['news', 'ข่าวสาร / ประกาศ', 'news']
 ];
-var ADMIN_PAGES = [['การเผยแพร่'], ['share', 'สำหรับคณะกรรมการ', 'link'], ['ระบบ'], ['access', 'บัญชีผู้ใช้ / รหัสผ่าน', 'school'], ['log', 'ประวัติการแก้ไข', 'clock']];
+var ADMIN_PAGES = [['ทีมครู'], ['review', 'มอบหมายและตรวจงาน', 'check'], ['การเผยแพร่'], ['share', 'สำหรับคณะกรรมการ', 'link'], ['ระบบ'], ['access', 'บัญชีผู้ใช้ / รหัสผ่าน', 'school'], ['log', 'ประวัติการแก้ไข', 'clock']];
 var ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   school: 'M3 21h18M5 21V8l7-5 7 5v13M10 21v-5h4v5M9 10h.01M15 10h.01',
@@ -429,7 +429,15 @@ function call(fn, args, done) {
   run[fn].apply(run, args);
 }
 
-function canEdit() { return data.me.role !== 'viewer'; }
+function userName() { return data.me.email.replace(/^บัญชี:/, ''); }
+function assigneesOf(x) { try { return JSON.parse(x.assignees || '[]'); } catch (e) { return []; } }
+function reviewOf(x) { try { return JSON.parse(x.review || 'null'); } catch (e) { return null; } }
+// An editor writes only on their own indicators; the server enforces the same rule.
+function mine(id) {
+  if (isAdmin() || id === 'รวม') return true;
+  return data.indicators.some(function (x) { return x.id === id && assigneesOf(x).indexOf(userName()) >= 0; });
+}
+function canEdit() { return data.me.role !== 'viewer' && (page !== 'eval' || mine(evalId)); }
 function isAdmin() { return data.me.role === 'admin'; }
 
 function save(table, row, field, value, rerender) {
@@ -446,7 +454,7 @@ function save(table, row, field, value, rerender) {
 
 function field(table, row, key, label, kind, options) {
   var el, props = {
-    value: row[key], disabled: !canEdit(), 'aria-label': label,
+    value: row[key], disabled: !canEdit() || (table === 'bp' && !mine(row.id)), 'aria-label': label,
     onchange: function () { save(table, row, key, el.value, kind === 'select'); }
   };
   if (kind === 'select') {
@@ -474,7 +482,7 @@ function publicBox(table, row) {
   return h('label', { class: 'pub' }, box, 'ให้กรรมการเห็นลิงก์นี้');
 }
 
-var TABLE_TH = { events: 'ปฏิทิน', news: 'ประกาศ', indicators: 'ตัวชี้วัด', evidence: 'หลักฐาน', bp: 'Best Practice', tasks: 'Checklist', sar: 'SAR', settings: 'ตั้งค่า', share: 'ลิงก์กรรมการ' };
+var TABLE_TH = { events: 'ปฏิทิน', news: 'ประกาศ', indicators: 'ตัวชี้วัด', evidence: 'หลักฐาน', bp: 'Best Practice', tasks: 'Checklist', sar: 'SAR', settings: 'ตั้งค่า', share: 'ลิงก์กรรมการ', suggestions: 'ข้อเสนอกรรมการ' };
 
 // Parse YYYY-MM-DD as a local date; new Date('YYYY-MM-DD') would read it as UTC.
 function parseDate(s) {
@@ -708,7 +716,7 @@ var views = {
       h('div', { class: 'filter no-print' }, search, h('span', { class: 'muted', id: 'evCount' }, '')),
       data.evidence.length ? sections : h('p', { class: 'muted' }, 'ยังไม่มีรายการ'),
       canEdit() && uploadForm(null),
-      canEdit() && addForm('evidence', 'เพิ่มลิงก์หลักฐาน', [['indicator', 'ตัวชี้วัด', ['รวม'].concat(data.indicators.map(function (x) { return x.id; }))], ['year', 'ปีการศึกษา'], ['title', 'ชื่อหลักฐาน'], ['url', 'ลิงก์ (https://)']])];
+      canEdit() && addForm('evidence', 'เพิ่มลิงก์หลักฐาน', [['indicator', 'ตัวชี้วัด', ['รวม'].concat(data.indicators.map(function (x) { return x.id; }).filter(mine))], ['year', 'ปีการศึกษา'], ['title', 'ชื่อหลักฐาน'], ['url', 'ลิงก์ (https://)']])];
   },
 
   sar: function () {
@@ -798,7 +806,7 @@ function itemCard(table, r, sub) {
   var card = h('div', { class: 'card item' },
     h('div', {}, h('div', { class: 'muted' }, sub), link(r.url, r.title + ' ↗') || r.title),
     publicBox(table, r), lastEdit(table, r.id),
-    canEdit() && h('details', {}, h('summary', { class: 'muted' }, 'แก้ไข'),
+    canEdit() && (table !== 'evidence' && table !== 'bp' || mine(r.indicator || r.id)) && h('details', {}, h('summary', { class: 'muted' }, 'แก้ไข'),
       h('div', { class: 'grid', style: 'margin-top:8px' },
         field(table, r, 'title', 'ชื่อ', 'text'), field(table, r, 'year', 'ปีการศึกษา', 'text'), field(table, r, 'url', 'ลิงก์ (https://)', 'text'),
         isAdmin() && h('div', {}, removeBtn(table, r)))));
@@ -861,9 +869,10 @@ views.share = function () {
             : h('p', { class: 'muted' }, 'ยังไม่ได้ติดตั้งหน้ากรรมการ'),
           h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
         : h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold'))),
+    suggestionBox(),
     h('div', { class: 'card' },
       h('b', {}, 'กรรมการเห็น'),
-      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
+      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, รายการหลักฐานตามเกณฑ์, โฟลเดอร์หลักฐานของทุกตัวชี้วัดและโฟลเดอร์ที่จับคู่ไว้ (เห็นโดยไม่ต้องติ๊ก), ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
       h('b', {}, 'ก่อนติ๊กลิงก์'),
       h('div', {}, 'เปิดโฟลเดอร์ดูให้ครบว่าไม่มีข้อมูลนักเรียน รวมถึงโฟลเดอร์ย่อยและ shortcut ใครที่ได้ลิงก์ต่อจากกรรมการก็เห็นได้'))
   ];
@@ -1111,10 +1120,155 @@ function openEval(id) { evalId = id; go('eval'); }
           h('div', {}, x.name, ' ', badge(x.status), lastEdit('indicators', x.id)),
           h('span', { class: 'lv' + (x.level ? ' set' : '') }, x.level ? 'ระดับ ' + x.level + ' / 5' : 'ยังไม่ประเมิน'),
           h('span', { class: 'muted' }, evidenceOf(x.id).length + ' หลักฐาน'),
-          h('button', { class: 'btn', onclick: function () { openEval(x.id); } }, canEdit() ? 'ประเมิน' : 'ดู'));
+          h('button', { class: 'btn', onclick: function () { openEval(x.id); } }, canEdit() && mine(x.id) ? 'ประเมิน' : 'ดู'));
       })];
   };
 });
+
+var REVIEW_TH = { submitted: ['ส่งแล้ว รอตรวจ', 'mid'], returned: ['ส่งกลับให้แก้', 'bad'], accepted: ['รับแล้ว', 'ok'] };
+function reviewBadge(x) {
+  var r = reviewOf(x), t = r && REVIEW_TH[r.state];
+  if (t) return h('span', { class: 'badge b-' + t[1] }, t[0]);
+  return h('span', { class: 'badge b-none' }, assigneesOf(x).length ? 'ยังไม่ส่ง' : 'ยังไม่มอบหมาย');
+}
+function reviewNote(x) {
+  var r = reviewOf(x);
+  if (!r) return null;
+  return h('div', {}, h('div', { class: 'muted' }, r.by + ' · ' + r.at), r.message && h('div', { style: 'white-space:pre-wrap' }, r.message));
+}
+function sendReview(fn, args, x, message) {
+  call(fn, args, function (row) {
+    x.assignees = row.assignees; x.review = row.review;
+    addLog('แก้', 'indicators', x.id, fn === 'updateRow' ? 'assignees' : 'review', '');
+    toast(message, true); render();
+  });
+}
+
+// The teacher's side: see the state and hand the indicator to the admin.
+function handInBox(x, dirty) {
+  if (isAdmin() || !mine(x.id)) return isAdmin() ? null : h('div', { class: 'card item muted' }, 'ตัวชี้วัดนี้ไม่ได้อยู่ในความรับผิดชอบของคุณ ดูได้อย่างเดียว');
+  var text = h('textarea', { rows: '2', maxlength: '1000', 'aria-label': 'ข้อความถึงแอดมิน' });
+  return h('div', { class: 'card item no-print' },
+    h('h3', {}, 'ส่งให้แอดมิน'), reviewBadge(x), reviewNote(x),
+    h('label', { class: 'f' }, 'ข้อความถึงแอดมิน (ไม่บังคับ)', text),
+    h('div', {}, h('button', { class: 'btn gold', onclick: function () {
+      if (dirty()) return toast('กด "บันทึกผลการประเมิน" ก่อนส่ง', false);
+      sendReview('submitIndicator', [x.id, text.value], x, 'ส่งให้แอดมินแล้ว');
+    } }, 'ส่งให้แอดมิน')));
+}
+
+views.mywork = function () {
+  var list = data.indicators.filter(function (x) { return assigneesOf(x).indexOf(userName()) >= 0; });
+  return [h('h2', {}, 'งานที่รับผิดชอบ'),
+    list.length ? list.map(function (x) {
+      return h('div', { class: 'card item' }, h('b', {}, x.id + ' ' + x.name), h('div', {}, reviewBadge(x)), reviewNote(x),
+        h('div', {}, h('button', { class: 'btn gold', onclick: function () { openEval(x.id); } }, 'เปิดทำ / ส่ง')));
+    }) : h('p', { class: 'muted' }, 'ยังไม่ได้รับมอบหมายตัวชี้วัด แจ้งแอดมิน')];
+};
+
+// The admin's side: who is responsible, what has come in, accept or return.
+views.review = function () {
+  var title = h('h2', {}, 'มอบหมายและตรวจงาน');
+  if (!accounts) {
+    call('listAccounts', [], function (r) { accounts = r; render(); });
+    return [title, h('p', { class: 'muted' }, 'กำลังโหลด…')];
+  }
+  if (!teacherShare) {
+    call('teacherLink', [''], function (r) { teacherShare = r; render(); });
+    return [title, h('p', { class: 'muted' }, 'กำลังโหลด…')];
+  }
+  var teachers = teacherShare.names.concat(accounts.filter(function (a) { return a.role === 'editor'; }).map(function (a) { return a.username; }))
+    .filter(function (n, i, all) { return all.indexOf(n) === i; });
+  var count = function (state) { return data.indicators.filter(function (x) { return (reviewOf(x) || {}).state === state; }).length; };
+  return [title,
+    h('p', {}, 'รอตรวจ ' + count('submitted') + ' · ส่งกลับ ' + count('returned') + ' · รับแล้ว ' + count('accepted') + ' จาก ' + data.indicators.length),
+    teacherLinkCard(),
+    data.indicators.map(function (x) {
+      var r = reviewOf(x), have = assigneesOf(x);
+      var names = teachers.concat(have.filter(function (u) { return teachers.indexOf(u) < 0; }));
+      var reply = h('textarea', { rows: '2', maxlength: '1000', 'aria-label': 'ข้อความถึงครู ' + x.id });
+      var decide = function (action, done) { sendReview('reviewIndicator', [x.id, action, reply.value], x, done); };
+      return h('div', { class: 'card item' },
+        h('b', {}, x.id + ' ' + x.name), h('div', {}, reviewBadge(x)), reviewNote(x),
+        h('details', {}, h('summary', {}, 'ครูผู้รับผิดชอบ: ' + (have.join(', ') || 'ยังไม่มี')),
+          names.map(function (u) {
+            var box = h('input', { type: 'checkbox', checked: have.indexOf(u) >= 0, style: 'width:auto;margin:0 8px 0 0' });
+            box.onchange = function () {
+              var next = assigneesOf(x).filter(function (n) { return n !== u; });
+              if (box.checked) next.push(u);
+              sendReview('updateRow', ['indicators', x.id, { assignees: next.length ? JSON.stringify(next) : '' }], x, 'บันทึกผู้รับผิดชอบแล้ว');
+            };
+            return h('label', { style: 'display:block;padding:6px 0' }, box, ' ' + u);
+          })),
+        r && h('div', { class: 'no-print' }, h('label', { class: 'f' }, 'ข้อความถึงครู', reply),
+          h('div', { class: 'links' },
+            r.state === 'submitted' && h('button', { class: 'btn gold', onclick: function () { decide('accept', 'รับงานแล้ว'); } }, 'รับแล้ว'),
+            r.state !== 'returned' && h('button', { class: 'btn', onclick: function () { decide('return', 'ส่งกลับแล้ว'); } }, 'ส่งกลับให้แก้'))),
+        sentBox(x.id),
+        h('div', {}, h('button', { class: 'btn', onclick: function () { openEval(x.id); } }, 'ดูรายละเอียด')));
+    })];
+};
+
+// What teachers sent through their link. Files stay private until an admin approves them.
+function sentBox(id) {
+  var rows = (data.sent || []).filter(function (r) { return r.indicator === id; });
+  if (!rows.length) return null;
+  return h('details', {}, h('summary', {}, 'ครูส่งเข้ามา ' + rows.length + ' รายการ'),
+    rows.slice().reverse().map(function (r) {
+      return h('div', { style: 'padding:6px 0' },
+        h('div', { class: 'muted' }, r.name + ' · ' + r.at),
+        r.text && h('div', { style: 'white-space:pre-wrap' }, r.text),
+        r.url && link(r.url, r.file + ' ↗'),
+        r.url && approveControl(r));
+    }));
+}
+
+// Moving a file is what shows it to evaluators, so it takes a second press.
+function approveControl(r) {
+  if (r.moved) return h('div', { class: 'muted' }, 'อยู่ในโฟลเดอร์หลักฐานแล้ว · ' + r.moved);
+  if (!isAdmin()) return null;
+  var btn = h('button', { class: 'btn no-print', onclick: function () {
+    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'กดอีกครั้ง: กรรมการจะเห็นไฟล์นี้'; return; }
+    btn.disabled = true;
+    call('approveFile', [r.id], function (row) { r.moved = row.moved; toast('ย้ายเข้าโฟลเดอร์หลักฐานแล้ว', true); render(); });
+  } }, 'ผ่าน → ย้ายเข้าโฟลเดอร์หลักฐาน');
+  return h('div', {}, btn);
+}
+
+var teacherShare = null;
+function teacherLinkCard() {
+  var t = teacherShare;
+  var set = function (action, done) { call('teacherLink', [action], function (r) { teacherShare = r; toast(done, true); render(); }); };
+  var names = h('textarea', { rows: '6', 'aria-label': 'รายชื่อครู', value: t.names.join('\n') });
+  var url = t.url + '#t=' + t.token;
+  return h('div', { class: 'card item' },
+    h('h3', {}, 'ลิงก์ส่งงานครู (ไม่ต้องเข้าสู่ระบบ)'),
+    h('div', { class: 'muted' }, t.enabled ? 'เปิดอยู่ ใครมีลิงก์ก็ส่งได้และเลือกชื่อใครก็ได้ ส่งให้เฉพาะครู' : 'ปิดอยู่'),
+    t.enabled && h('div', { style: 'word-break:break-all' }, link(url, url)),
+    h('div', { class: 'links no-print' },
+      t.enabled && h('button', { class: 'btn gold', onclick: function () {
+        copyText(url, function (ok) { toast(ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้', ok); });
+      } }, 'คัดลอกลิงก์'),
+      h('button', { class: 'btn', onclick: function () { set(t.enabled ? 'off' : 'on', t.enabled ? 'ปิดลิงก์แล้ว' : 'เปิดลิงก์แล้ว'); } }, t.enabled ? 'ปิดลิงก์' : 'เปิดลิงก์'),
+      t.enabled && h('button', { class: 'btn', onclick: function () { set('rotate', 'เปลี่ยนลิงก์แล้ว ลิงก์เดิมใช้ไม่ได้'); } }, 'เปลี่ยนลิงก์ใหม่')),
+    h('details', { open: !t.names.length }, h('summary', {}, 'รายชื่อครู (' + t.names.length + ' คน)'),
+      h('label', { class: 'f' }, 'บรรทัดละ 1 ชื่อ', names),
+      h('button', { class: 'btn gold', onclick: function () {
+        call('saveRoster', [names.value], function (r) { teacherShare = r; data.roster = r.names; toast('บันทึกรายชื่อแล้ว', true); render(); });
+      } }, 'บันทึกรายชื่อ')));
+}
+
+// What evaluators typed on their page. Read-only here; all of it is shown when no indicator is given.
+function suggestionBox(id) {
+  var rows = (data.suggestions || []).filter(function (r) { return !id || r.indicator === id; });
+  return h('div', { class: 'card item' },
+    h('b', {}, 'ข้อเสนอแนะจากคณะกรรมการ (' + rows.length + ')'),
+    rows.length ? rows.slice().reverse().map(function (r) {
+      return h('div', {},
+        h('div', { class: 'muted' }, (id ? '' : r.indicator + ' · ') + (r.name || 'ไม่ระบุชื่อ') + ' · ' + r.at),
+        h('div', { style: 'white-space:pre-wrap' }, r.text));
+    }) : h('div', { class: 'muted' }, 'ยังไม่มี'));
+}
 
 views.eval = function () {
   var x = data.indicators.filter(function (r) { return r.id === evalId; })[0] || data.indicators[0];
@@ -1147,7 +1301,7 @@ views.eval = function () {
     note.textContent = dirty ? 'ยังไม่ได้บันทึก' : '';
   }
   function area(k, label, kind, options) {
-    var props = { value: val(k), disabled: !canEdit(), 'aria-label': label }, el;
+    var props = { value: val(k), disabled: !canEdit() || (k === 'status' && !isAdmin()), 'aria-label': label }, el;
     if (kind === 'select') {
       el = h('select', props, options.map(function (o) { return h('option', { value: o }, o); }));
       el.value = val(k);
@@ -1156,7 +1310,7 @@ views.eval = function () {
     return h('label', { class: 'f' }, label, el);
   }
   var levels = h('div', { class: 'levels' }, ['5', '4', '3', '2', '1'].map(function (n) {
-    var b = h('button', { type: 'button', class: val('level') === n ? 'on' : null, disabled: !canEdit(), 'aria-pressed': String(val('level') === n),
+    var b = h('button', { type: 'button', class: val('level') === n ? 'on' : null, disabled: !isAdmin(), 'aria-pressed': String(val('level') === n),
       onclick: function () {
         draft.level = val('level') === n ? '' : n;
         levels.querySelectorAll('button').forEach(function (o) {
@@ -1227,7 +1381,10 @@ views.eval = function () {
         });
       } }, 'คัดลอกส่ง LINE ให้ผู้บริหาร')),
       canEdit() && h('div', { class: 'savebar no-print' }, saveBtn, note),
-      lastEdit('indicators', x.id))
+      lastEdit('indicators', x.id)),
+    sentBox(x.id) && h('div', { class: 'card item' }, sentBox(x.id)),
+    handInBox(x, function () { return Object.keys(draft).some(function (k) { return draft[k] !== (x[k] || ''); }); }),
+    suggestionBox(x.id)
   ];
 };
 
@@ -1236,7 +1393,7 @@ var uploadDraft = { indicator: '', year: '', title: '', file: null, busy: false 
 
 function uploadForm(fixed) {
   var d = uploadDraft;
-  var ids = ['รวม'].concat(data.indicators.map(function (x) { return x.id; }));
+  var ids = ['รวม'].concat(data.indicators.map(function (x) { return x.id; }).filter(mine));
   if (fixed) d.indicator = fixed; else if (!d.indicator) d.indicator = ids[0];
   function text(k, label) {
     var el = h('input', { type: 'text', value: d[k] });
@@ -1350,7 +1507,7 @@ views.access = function () {
     call('listAccounts', [], function (r) { accounts = r; render(); });
     return [title, h('p', { class: 'muted' }, 'กำลังโหลด…')];
   }
-  var ROLES = [['editor', 'editor: แก้ได้ ลบไม่ได้'], ['admin', 'admin: แก้และลบได้']];
+  var ROLES = [['editor', 'ครูผู้รับผิดชอบ: ทำเฉพาะตัวชี้วัดที่ได้รับมอบหมาย'], ['admin', 'admin: ทำได้ทั้งหมด']];
   function roleSelect(value) {
     var el = h('select', { 'aria-label': 'สิทธิ์' }, ROLES.map(function (o) { return h('option', { value: o[0] }, o[1]); }));
     el.value = value;
@@ -1491,12 +1648,12 @@ function render() {
   document.getElementById('nav').replaceChildren(
     h('div', { class: 'brand' }, h('img', { src: LOGO, alt: 'ตราโรงเรียนกุดชุมวิทยาคม' }),
       h('b', {}, 'โรงเรียนกุดชุมวิทยาคม'), h('small', {}, 'งานประกันคุณภาพการศึกษา')),
-    ...PAGES.concat(!isAdmin() ? [] : ADMIN_PAGES, window.ACCOUNT_MODE ? [['บัญชีของฉัน'], ['mypass', 'เปลี่ยนรหัสผ่านของฉัน', 'edit']] : []).map(function (p) {
+    ...(isAdmin() ? [] : [['งานของฉัน'], ['mywork', 'งานที่รับผิดชอบ', 'edit']]).concat(PAGES, !isAdmin() ? [] : ADMIN_PAGES, window.ACCOUNT_MODE ? [['บัญชีของฉัน'], ['mypass', 'เปลี่ยนรหัสผ่านของฉัน', 'edit']] : []).map(function (p) {
       if (p.length === 1) return h('div', { class: 'sec' }, p[0]);
       var on = p[0] === page || (page === 'eval' && p[0] === 's' + evalId.split('.')[0]);
       return h('button', { class: on ? 'on' : null, onclick: function () { go(p[0]); } }, icon(p[2]), p[1]);
     }));
-  var role = { admin: 'ผู้ดูแล', editor: 'แก้ไขได้', viewer: 'ดูอย่างเดียว' }[data.me.role];
+  var role = { admin: 'ผู้ดูแล', editor: 'ครูผู้รับผิดชอบ', viewer: 'ดูอย่างเดียว' }[data.me.role];
   var n = newsCount();
   document.getElementById('who').replaceChildren(
     h('button', { class: 'bell', 'aria-label': 'ประกาศใหม่ ' + n + ' รายการ', onclick: function () { go('news'); } }, icon('bell'), n ? h('span', { class: 'n' }, n) : null),
@@ -1504,6 +1661,7 @@ function render() {
     window.ACCOUNT_MODE ? h('button', { class: 'btn gold no-print', onclick: function () { window.logout(); } }, 'ออกจากระบบ') : '');
   // Phone layout: the five most-used pages at the bottom, the full list behind "เมนู".
   var TABS = [['home', 'หน้าหลัก', 'home'], ['s1', 'ประเมิน', 'medal'], ['evidence', 'หลักฐาน', 'folder'], ['tasks', 'Checklist', 'check']];
+  if (!isAdmin()) TABS[3] = ['mywork', 'งานของฉัน', 'edit'];
   var menuOpen = document.body.classList.contains('menu-open');
   document.getElementById('tabbar').replaceChildren(...TABS.map(function (t) {
     var on = !menuOpen && (t[0] === page || (t[0] === 's1' && /^(s[123]|eval|report)$/.test(page)));

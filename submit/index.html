@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ส่งงานเตรียมประเมิน สมศ. · กุดชุมวิทยาคม</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Sarabun,sans-serif;background:#f6f4ee;color:#1d2433;font-size:16px;line-height:1.6}
+header{background:#14305c;color:#fff;border-bottom:4px solid #c9a227;padding:16px;text-align:center}
+header h1{margin:0;font:600 20px 'Noto Serif Thai',serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+.c{background:#fff;border:1px solid #e2ddd0;border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin-top:12px}
+label:first-child{margin-top:0}
+select,textarea,input{font:inherit;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #cfc8b6;border-radius:6px;background:#fff}
+button{font:inherit;font-weight:600;width:100%;margin-top:16px;padding:12px;border:0;border-radius:6px;background:#14305c;color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.m{color:#6b6f7a;font-size:14.5px}
+.ok{color:#2d6a4d}.bad{color:#8f2d2d}
+</style>
+</head>
+<body>
+<header><h1>ส่งงานเตรียมประเมิน สมศ.</h1><div>โรงเรียนกุดชุมวิทยาคม</div></header>
+<main id="main"><div class="c">กำลังโหลด...</div></main>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbwKbR3T1vTkYzceihpx1LSS88LgDl2FroJ_12CqLQB1PGCXnfD4RpT90FYkU22qUe0/exec';
+var key = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+var main = document.getElementById('main');
+
+function el(parent, tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+function call(fn, args) {
+  return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (r) { if (r.error) { var e = new Error(r.error); e.server = true; throw e; } return r.value; });
+}
+function option(select, value, text) {
+  var o = el(select, 'option', '', text);
+  o.value = value;
+}
+function field(parent, label, tag) {
+  var l = el(parent, 'label', '', label);
+  return el(l, tag);
+}
+function readFile(file) {
+  return new Promise(function (ok, bad) {
+    var r = new FileReader();
+    r.onload = function () { ok(String(r.result).split(',')[1] || ''); };
+    r.onerror = function () { bad(new Error('อ่านไฟล์ไม่ได้')); };
+    r.readAsDataURL(file);
+  });
+}
+
+function render(d) {
+  main.textContent = '';
+  if (!d.names.length) { el(main, 'div', 'c', 'ยังไม่มีรายชื่อครู แจ้งแอดมินให้เพิ่มก่อน'); return; }
+  var c = el(main, 'div', 'c');
+  var who = field(c, 'ชื่อครูผู้ส่งงาน', 'select');
+  option(who, '', '– เลือกชื่อ –');
+  d.names.forEach(function (n) { option(who, n, n); });
+  var ind = field(c, 'ตัวชี้วัด', 'select');
+  var owners = el(c, 'div', 'm');
+  // The sender's own indicators come first; anyone may still pick another to help.
+  function list() {
+    var mine = d.indicators.filter(function (x) { return x.assignees.indexOf(who.value) >= 0; });
+    var rest = d.indicators.filter(function (x) { return mine.indexOf(x) < 0; });
+    var cur = ind.value;
+    ind.textContent = '';
+    option(ind, '', '– เลือกตัวชี้วัด –');
+    mine.forEach(function (x) { option(ind, x.id, '★ ' + x.id + ' ' + x.name); });
+    rest.forEach(function (x) { option(ind, x.id, x.id + ' ' + x.name); });
+    ind.value = cur;
+  }
+  function showOwners() {
+    var x = d.indicators.filter(function (i) { return i.id === ind.value; })[0];
+    owners.textContent = x ? 'ผู้รับผิดชอบ: ' + (x.assignees.join(', ') || 'ยังไม่ได้มอบหมาย') : '';
+  }
+  who.onchange = function () { list(); showOwners(); };
+  ind.onchange = showOwners;
+  list();
+  var text = field(c, 'รายละเอียด', 'textarea');
+  text.rows = 4; text.maxLength = 2000;
+  var files = field(c, 'ไฟล์ (เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 10 MB)', 'input');
+  files.type = 'file'; files.multiple = true; files.accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx';
+  el(c, 'div', 'm', 'ห้ามแนบข้อมูลรายบุคคลของนักเรียน');
+  var btn = el(c, 'button', '', 'ส่งงาน');
+  var note = el(c, 'div', 'm');
+  function say(msg, cls) { note.textContent = msg; note.className = cls || 'm'; }
+  btn.onclick = function () {
+    if (!who.value) return say('เลือกชื่อของคุณ', 'bad');
+    if (!ind.value) return say('เลือกตัวชี้วัด', 'bad');
+    var list = Array.prototype.slice.call(files.files);
+    if (!list.length && !text.value.trim()) return say('พิมพ์รายละเอียด หรือแนบไฟล์', 'bad');
+    if (list.some(function (f) { return f.size > 10 * 1024 * 1024; })) return say('มีไฟล์ใหญ่เกิน 10 MB', 'bad');
+    var total = list.length || 1, done = 0;
+    var info = { indicator: ind.value, name: who.value, text: text.value };
+    btn.disabled = true;
+    // One file per request. The note goes with the first one only.
+    (list.length ? list : [null]).reduce(function (chain, file) {
+      return chain.then(function () {
+        say('กำลังส่ง ' + (done + 1) + '/' + total + ' ...');
+        return (file ? readFile(file) : Promise.resolve('')).then(function (data) {
+          return call('teacherSend', [key, { indicator: info.indicator, name: info.name, text: done ? '' : info.text, file: file ? file.name : '' }, data]);
+        }).then(function () { done++; });
+      });
+    }, Promise.resolve()).then(function () {
+      text.value = ''; files.value = '';
+      say('✔ ส่งแล้ว' + (list.length ? ' ' + done + ' ไฟล์' : ''), 'ok');
+    }).catch(function (e) {
+      var why = e.server ? e.message : 'ตรวจอินเทอร์เน็ตแล้วลองใหม่';
+      // Keep only what was not sent, so pressing again does not send a file twice.
+      if (done) { text.value = ''; var left = new DataTransfer(); list.slice(done).forEach(function (f) { left.items.add(f); }); files.files = left.files; }
+      say('ส่งได้ ' + done + '/' + total + ' · ' + why, 'bad');
+    }).then(function () { btn.disabled = false; });
+  };
+}
+
+function load() {
+  if (!key) { main.textContent = ''; el(main, 'div', 'c', 'ลิงก์ไม่ครบ ขอลิงก์ใหม่จากแอดมิน'); return; }
+  call('teacherForm', [key]).then(render).catch(function (e) {
+    main.textContent = '';
+    var c = el(main, 'div', 'c', e.server ? e.message : 'โหลดไม่ได้ ตรวจอินเทอร์เน็ต');
+    if (!e.server) el(c, 'button', '', 'ลองอีกครั้ง').onclick = load;
+  });
+}
+window.onhashchange = function () { location.reload(); };
+load();
+</script>
+</body>
+</html>
