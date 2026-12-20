@@ -185,6 +185,7 @@
   .ev-sheet-folder svg.ic { width: 18px; height: 18px; flex: none; color: var(--gold); }
   .ev-sheet-folder a { text-decoration: none; }
   .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
+.ev-saved{margin:8px 0;padding:6px 12px;border-radius:10px;background:#dff3e8;color:#1f7a4d;font-weight:600}
   .ev-folder { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
   .ev-folder button { border: 0; background: none; cursor: pointer; color: var(--navy); padding: 4px 6px; }
   .two textarea { min-height: 112px; }
@@ -1575,6 +1576,12 @@ views.eval = function () {
     var dirty = h('span', { class: 'dirty' });
     marks.push(function () { dirty.textContent = parseNotes(draft.itemNotes)[key] ? 'ยังไม่ได้บันทึก' : ''; });
     var btn = h('button', { type: 'button', class: 'btn', onclick: function () { saveItem(key, btn); } }, 'บันทึกข้อนี้');
+    var done = h('div', { class: 'ev-saved', role: 'status' });
+    marks.push(function () {
+      var s = parseNotes(x.itemNotes)[key] || {};
+      done.hidden = !(s.status || s.gap);
+      done.textContent = '✔ บันทึกผลตรวจแล้ว' + (s.at ? ' เมื่อ ' + s.at : '') + ' · หน้าครูแสดงผลนี้';
+    });
     return h('div', { class: 'card item' },
       h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, h('b', {}, t))),
       sheetFolder(x.id, key),
@@ -1583,6 +1590,7 @@ views.eval = function () {
       text('gap', 'ข้อเสนอแนะเพิ่มเติม'),
       ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }),
       h('label', { class: 'f' }, 'สถานะความพร้อม', ready),
+      done,
       canEdit() && h('div', { class: 'savebar no-print' }, btn, dirty));
   }
   var std = x.id.split('.')[0];

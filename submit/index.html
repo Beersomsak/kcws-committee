@@ -18,6 +18,10 @@ header.top h1{margin:0;font:600 21px/1.35 "Noto Serif Thai",serif}
 header.top small{display:block;color:#cfe0ff;font-size:13px}
 header.top a.home{margin-left:auto;flex-shrink:0;background:#fff;color:var(--navy);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .c{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 14px;box-shadow:var(--shadow)}
+.b.redo{background:var(--bad-l);color:var(--bad)}
+.rv{margin:8px 0;padding:10px 14px;border-radius:12px;background:#f4f8ff;border:1px solid var(--line);white-space:pre-line;overflow-wrap:anywhere}
+.rv.redo{background:var(--bad-l);border-color:#efc4c1}
+.rv small{display:block;margin-top:6px;color:var(--muted);font-weight:600}
 h2.sec{font:600 19px/1.4 "Noto Serif Thai",serif;color:var(--navy);margin:24px 0 12px}
 button{font:inherit;font-weight:500;margin-top:10px;padding:7px 16px;border:1px solid var(--navy);border-radius:10px;background:linear-gradient(180deg,var(--blue),var(--navy));color:#fff;cursor:pointer}
 button:hover{filter:brightness(1.1)}
@@ -209,10 +213,20 @@ function askPassword(why) {
 }
 
 function statusOf(ind, item) {
-  if (!item.sent) return ['ยังไม่ส่ง', ''];
+  if (!item.sent && !(item.review && item.review.status)) return ['ยังไม่ส่ง', ''];
   var files = item.files === undefined ? item.sent : item.files;
+  // The admin's readiness for this item wins; only what happened after it counts.
+  var r = item.review, status = r ? r.status : '';
+  var after = function (at) { return !!at && !!r.at && at >= r.at; };
+  if (ind.accepted) return ['ผ่านแล้ว', 'done'];
+  if (status === 'ผ่าน' || status === 'พร้อม') return after(item.waitAt) ? ['ส่งเพิ่มแล้ว รอตรวจ', 'wait'] : ['ผ่านแล้ว', 'done'];
+  if (status) {
+    if (item.waitAt && (!r.at || after(item.waitAt))) return ['ส่งแก้ไขแล้ว รอตรวจ', 'wait'];
+    // An approved file does not pass the item; the admin does, by changing its status.
+    return after(item.okAt) ? ['ไฟล์ผ่านแล้ว รอปรับสถานะข้อ', 'wait'] : ['ต้องแก้ไขและส่งใหม่', 'redo'];
+  }
   // Only files wait for approval. A file sent after an approved one is still waiting.
-  if (ind.accepted || (files && item.approved >= files)) return ['ผ่านแล้ว', 'done'];
+  if (files && item.approved >= files) return ['ผ่านแล้ว', 'done'];
   if (!files) return ['ส่งข้อความแล้ว รอรับงาน', 'wait'];
   return ['ส่งไฟล์ ' + files + ' รายการ รอตรวจ' + (item.approved ? ' (ผ่าน ' + item.approved + ')' : ''), 'wait'];
 }
@@ -335,8 +349,16 @@ function itemCard(parent, ind, item, canSend) {
   var own = el(c, 'div', 'own', 'ผู้รับผิดชอบ:');
   item.owners.forEach(function (n) { el(own, 'span', '', n); });
   if (!item.owners.length) el(own, 'span', 'none', 'ยังไม่มอบหมาย');
+  var r = item.review;
+  if (r) {
+    var box = el(c, 'div', 'rv' + (s[1] === 'redo' ? ' redo' : ''));
+    el(box, 'b', '', 'ผลการตรวจจากผู้ดูแลระบบ' + (r.at ? ' · ' + r.at : ''));
+    if (r.gap) { el(box, 'small', '', 'ข้อเสนอแนะเพิ่มเติม'); el(box, 'div', '', r.gap); }
+    if (r.result) { el(box, 'small', '', 'ผลการตรวจหลักฐาน'); el(box, 'div', '', r.result); }
+  }
   if (!canSend) return;
-  var btn = el(c, 'button', item.sent ? 'ghost' : '', item.sent ? 'ส่งเพิ่ม' : 'ส่งงาน');
+  var redo = s[1] === 'redo';
+  var btn = el(c, 'button', item.sent && !redo ? 'ghost' : '', redo ? 'ส่งแก้ไข' : item.sent ? 'ส่งเพิ่ม' : 'ส่งงาน');
   btn.onclick = function () {
     if (open) { open.box.remove(); open.button.hidden = false; }
     btn.hidden = true;
