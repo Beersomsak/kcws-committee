@@ -851,8 +851,7 @@ views.share = function () {
   }
   function act(action, label, cls) {
     var b = h('button', { class: 'btn ' + cls, onclick: function () {
-      var warn = { rotate: 'ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้งเพื่อยืนยัน', open: 'ใครก็เข้าดูได้โดยไม่ต้องมีรหัส กดอีกครั้งเพื่อยืนยัน' }[action];
-      if (warn && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = warn; return; }
+      if (action === 'rotate' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้งเพื่อยืนยัน'; return; }
       call('setShare', [action], function (s) { share = s; toast('บันทึกแล้ว', true); render(); });
     } }, label);
     return b;
@@ -875,9 +874,7 @@ views.share = function () {
             ? [linkRow('ลิงก์หลัก (GitHub)', share.pages + '#k=' + share.token),
                linkRow('ลิงก์สำรอง (Google)', share.url + '?k=' + share.token)]
             : h('p', { class: 'muted' }, 'ยังไม่ได้ติดตั้งหน้ากรรมการ'),
-          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', '')),
-          h('div', {}, 'ปุ่ม ผู้ประเมิน ที่หน้าแรก: ', h('span', { class: 'badge b-' + (share.open ? 'ok' : 'none') }, share.open ? 'เข้าได้โดยไม่ต้องมีรหัส' : 'ล็อกอยู่')),
-          h('div', { class: 'links' }, share.open ? act('lock', 'ล็อกปุ่มผู้ประเมิน', '') : act('open', 'เปิดปุ่มผู้ประเมิน', 'gold'))]
+          h('div', { class: 'links' }, act('off', 'ปิดลิงก์', ''), act('rotate', 'เปลี่ยนลิงก์ใหม่', ''))]
         : h('div', {}, act('on', 'เปิดให้กรรมการดู', 'gold'))),
     suggestionBox(),
     h('div', { class: 'card' },
