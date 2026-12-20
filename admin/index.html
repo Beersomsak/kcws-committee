@@ -180,6 +180,11 @@
   .ck-sum .ck-item > div { flex: 1; }
   @media (max-width: 480px) { .ck-row { grid-template-columns: 1fr; gap: 8px; } .ck-btns button { flex: 1; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ev-sheet-folder { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .ev-sheet-folder span { display: inline-flex; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+  .ev-sheet-folder svg.ic { width: 18px; height: 18px; flex: none; color: var(--gold); }
+  .ev-sheet-folder a { text-decoration: none; }
+  .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
   .ev-folder { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
   .ev-folder button { border: 0; background: none; cursor: pointer; color: var(--navy); padding: 4px 6px; }
   .two textarea { min-height: 112px; }
@@ -966,6 +971,25 @@ function ownerField(get, set) {
 }
 
 // Built once per page view: only the folder links and the count repaint, so typing is never interrupted.
+// What the school's check spreadsheet says about one evidence item. Read-only here.
+function sheetRow(id, key) { return ((data.sheetChecks && data.sheetChecks.items[id]) || {})[key]; }
+function sheetNote(id) {
+  if (!data.sheetChecks) return 'อ่าน Sheet ไม่ได้';
+  return data.sheetChecks.items[id] ? '' : 'จำนวนแถวหรือลำดับใน Sheet ไม่ตรงกับหลักฐานของตัวชี้วัดนี้';
+}
+function sheetFolder(id, key) {
+  var f = (sheetRow(id, key) || {}).folder;
+  return h('div', { class: 'f' }, h('span', {}, 'โฟลเดอร์งานประกอบ'),
+    f ? h('div', { class: 'ev-sheet-folder' }, h('span', {}, icon('folder'), f.name || 'โฟลเดอร์ใน Drive'),
+      h('a', { class: 'btn', href: f.url, target: '_blank', rel: 'noopener noreferrer' }, 'เปิดโฟลเดอร์'))
+      : h('span', { class: 'ck-miss' }, sheetNote(id) || 'ยังไม่มีลิงก์ใน Sheet'));
+}
+function sheetResult(id, key) {
+  var text = (sheetRow(id, key) || {}).result;
+  return h('div', { class: 'f' }, h('span', {}, 'ผลการตรวจหลักฐาน (จาก Google Sheet)'),
+    text ? h('div', { class: 'ev-result' }, text) : h('span', { class: 'ck-miss' }, sheetNote(id) || 'ยังไม่มีผลตรวจใน Sheet'));
+}
+
 // Matching one evidence item with its Drive folders. Only an admin changes it.
 function itemFolders(id, text, getPicks, setPicks, painters) {
   var key = checkKey('e', text);
@@ -982,7 +1006,7 @@ function itemFolders(id, text, getPicks, setPicks, painters) {
       folders.filter(function (f) { return !found.some(function (g) { return g.id === f.id; }); })
         .map(function (f) { return h('option', { value: f.id }, folderLabel(f)); }));
     if (add) add.onchange = function () { if (add.value) toggle(add.value, true); };
-    box.replaceChildren.apply(box, [h('span', {}, 'โฟลเดอร์งานประกอบ'),
+    box.replaceChildren.apply(box, [h('span', {}, 'จับคู่โฟลเดอร์ให้กรรมการเห็น'),
       h('span', { class: 'ck-refs' }, found.map(function (f) {
         return h('span', { class: 'ev-folder' },
           h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full }, icon('folder'), h('span', {}, folderLabel(f))),
@@ -1025,7 +1049,9 @@ function lineBlocks() {
         var o = notes[checkKey('e', t)] || {};
         lines.push((i + 1) + ') ' + t + (o.status ? ' [' + o.status + ']' : ''));
         pickedFolders(folders, picks, t).forEach(function (f) { lines.push('📁 ' + folderLabel(f)); });
-        if (o.note) lines.push('ผลตรวจ: ' + o.note.trim());
+        var checked = (sheetRow(x.id, checkKey('e', t)) || {}).result;
+        if (checked) lines.push('ผลตรวจ: ' + checked);
+        if (o.note) lines.push('บันทึกเพิ่มเติม: ' + o.note.trim());
         if (o.gap) lines.push('ต้องเพิ่มเติม: ' + o.gap.trim());
         if (o.owner) lines.push('ผู้รับผิดชอบ: ' + o.owner.split('\n').filter(Boolean).join(', '));
       });
@@ -1591,8 +1617,10 @@ views.eval = function () {
     var btn = h('button', { type: 'button', class: 'btn', onclick: function () { saveItem(key, btn); } }, 'บันทึกข้อนี้');
     return h('div', { class: 'card item' },
       h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, h('b', {}, t))),
+      sheetFolder(x.id, key),
+      sheetResult(x.id, key),
       itemFolders(x.id, t, getPicks, setPicks, painters),
-      text('note', 'ผลการตรวจหลักฐาน'),
+      text('note', 'บันทึกเพิ่มเติม'),
       text('gap', 'สิ่งที่ต้องเพิ่มเติม'),
       ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }),
       h('label', { class: 'f' }, 'สถานะความพร้อม', ready),
