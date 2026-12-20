@@ -185,6 +185,7 @@
   .ev-sheet-folder svg.ic { width: 18px; height: 18px; flex: none; color: var(--gold); }
   .ev-sheet-folder a { text-decoration: none; }
   .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
+.ev-sent{padding:8px 12px;margin:0 0 6px;border:1px solid #dbe4f3;border-radius:10px;overflow-wrap:anywhere}
 .ev-saved{margin:8px 0;padding:6px 12px;border-radius:10px;background:#dff3e8;color:#1f7a4d;font-weight:600}
   .ev-folder { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
   .ev-folder button { border: 0; background: none; cursor: pointer; color: var(--navy); padding: 4px 6px; }
@@ -1345,6 +1346,32 @@ function codeCard(title, isSet, fn, help) {
 }
 
 // What teachers sent through their link. Files stay private until an admin approves them.
+// '2026-12-20 16:57' as the school writes it.
+function thaiTime(v) {
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(v || '');
+  return m ? (+m[3]) + '/' + (+m[2]) + '/' + (+m[1] + 543) + ' เวลา ' + m[4] + ' น.' : v || '';
+}
+function nowText() {
+  var d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+  return thaiTime(d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()));
+}
+
+// What teachers handed in for one evidence item. Approving stays on the review page.
+function itemSent(id, key) {
+  var rows = (data.sent || []).filter(function (r) { return r.indicator === id && r.item === key; });
+  if (!rows.length) return null;
+  return h('div', { class: 'f' }, h('span', {}, 'งานที่ครูส่ง (' + rows.length + ')'),
+    rows.slice().reverse().map(function (r) {
+      return h('div', { class: 'ev-sent' },
+        h('b', {}, r.name), h('span', { class: 'muted' }, ' · ส่งเมื่อ ' + thaiTime(r.at)),
+        r.text && h('div', { style: 'white-space:pre-wrap' }, r.text),
+        r.url && !r.replaced && h('div', {}, link(r.url, r.file + ' ↗')),
+        h('div', { class: 'muted' }, r.replaced ? r.file + ' · ถูกแทนที่แล้ว'
+          : r.moved ? 'อยู่ในโฟลเดอร์หลักฐานแล้ว ' + thaiTime(r.moved) : r.url ? 'รอตรวจ' : 'ข้อความ'));
+    }),
+    isAdmin() && h('button', { type: 'button', class: 'btn', onclick: function () { go('review'); } }, 'ไปหน้าตรวจงาน'));
+}
+
 function sentBox(id, open) {
   var rows = (data.sent || []).filter(function (r) { return r.indicator === id; });
   if (!rows.length) return null;
@@ -1356,7 +1383,7 @@ function sentBox(id, open) {
       return h('div', { style: 'padding:6px 0' },
         itemOf(r.item) && h('b', {}, itemOf(r.item)),
         r.redo && h('div', {}, h('span', { class: 'badge mid' }, 'ส่งแก้ไข')),
-        h('div', { class: 'muted' }, r.name + ' · ' + r.at),
+        h('div', { class: 'muted' }, r.name + ' · ส่งเมื่อ ' + thaiTime(r.at)),
         r.text && h('div', { style: 'white-space:pre-wrap' }, r.text),
         r.replaced ? h('div', { class: 'muted' }, r.file + ' · ถูกแทนที่แล้ว อยู่ในถังขยะ Drive (' + r.replaced + ')')
           : r.url && link(r.url, r.file + ' ↗'),
@@ -1538,9 +1565,13 @@ views.eval = function () {
     }
   };
   // Saves one evidence item only; what is typed elsewhere on the page stays unsaved.
+  var savedNow = {};
   function saveItem(key, btn) {
     var d = parseNotes(draft.itemNotes), patch = {}, sent = d[key];
-    if (sent) { var one = {}; one[key] = sent; patch.itemNotes = JSON.stringify(one); }
+    var change = sent, old = parseNotes(x.itemNotes)[key] || {};
+    // A review saved before times were kept gets one when the admin saves it again.
+    if (!change && isAdmin() && !old.at && (old.status || old.gap)) change = old.status ? { status: itemStatus(old.status) } : { gap: old.gap };
+    if (change) { var one = {}; one[key] = change; patch.itemNotes = JSON.stringify(one); }
     if (!Object.keys(patch).length) return toast('ไม่มีอะไรเปลี่ยน', true);
     btn.disabled = true;
     google.script.run
@@ -1553,6 +1584,9 @@ views.eval = function () {
           addLog('แก้', 'indicators', x.id, k, patch[k]);
         });
         btn.disabled = false;
+        // The server's time when it kept one; the browser's clock for a save that is not a review.
+        var at = change && ('status' in change || 'gap' in change) && (parseNotes(saved.itemNotes)[key] || {}).at;
+        savedNow[key] = at ? thaiTime(at) : nowText();
         mark();
         toast('บันทึกข้อนี้แล้ว', true);
       })
@@ -1579,8 +1613,10 @@ views.eval = function () {
     var done = h('div', { class: 'ev-saved', role: 'status' });
     marks.push(function () {
       var s = parseNotes(x.itemNotes)[key] || {};
-      done.hidden = !(s.status || s.gap);
-      done.textContent = '✔ บันทึกผลตรวจแล้ว' + (s.at ? ' เมื่อ ' + s.at : '') + ' · หน้าครูแสดงผลนี้';
+      var shown = !!(s.status || s.gap);
+      done.hidden = !(shown || savedNow[key]);
+      var head = savedNow[key] ? '✔ บันทึกสำเร็จ เมื่อ ' + savedNow[key] : '✔ บันทึกผลตรวจแล้ว' + (s.at ? ' เมื่อ ' + thaiTime(s.at) : '');
+      done.textContent = head + (shown ? ' · หน้าครูแสดงผลนี้' : '');
     });
     return h('div', { class: 'card item' },
       h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, h('b', {}, t))),
@@ -1589,6 +1625,7 @@ views.eval = function () {
       // Kept in the gap field, so what was typed before stays.
       text('gap', 'ข้อเสนอแนะเพิ่มเติม'),
       ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }),
+      itemSent(x.id, key),
       h('label', { class: 'f' }, 'สถานะความพร้อม', ready),
       done,
       canEdit() && h('div', { class: 'savebar no-print' }, btn, dirty));

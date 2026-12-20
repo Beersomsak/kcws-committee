@@ -22,6 +22,10 @@ header.top a.home{margin-left:auto;flex-shrink:0;background:#fff;color:var(--nav
 .rv{margin:8px 0;padding:10px 14px;border-radius:12px;background:#f4f8ff;border:1px solid var(--line);white-space:pre-line;overflow-wrap:anywhere}
 .rv.redo{background:var(--bad-l);border-color:#efc4c1}
 .rv small{display:block;margin-top:6px;color:var(--muted);font-weight:600}
+.mw{margin:8px 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-line}
+.mw>div{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.mw .when{font-weight:600}
+.mw small{color:var(--muted)}
 h2.sec{font:600 19px/1.4 "Noto Serif Thai",serif;color:var(--navy);margin:24px 0 12px}
 button{font:inherit;font-weight:500;margin-top:10px;padding:7px 16px;border:1px solid var(--navy);border-radius:10px;background:linear-gradient(180deg,var(--blue),var(--navy));color:#fff;cursor:pointer}
 button:hover{filter:brightness(1.1)}
@@ -212,6 +216,26 @@ function askPassword(why) {
   };
 }
 
+function thaiTime(v) {
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(v || '');
+  return m ? (+m[3]) + '/' + (+m[2]) + '/' + (+m[1] + 543) + ' เวลา ' + m[4] + ' น.' : v || '';
+}
+
+// The picked teacher's own hand-ins for one item, newest first.
+function myWork(card, item) {
+  var rows = (item.history || []).filter(function (r) { return r.name === me; });
+  if (!rows.length) return;
+  var box = el(card, 'div', 'mw');
+  el(box, 'b', '', 'งานที่ฉันส่ง (' + rows.length + ')');
+  rows.slice().reverse().forEach(function (r) {
+    var row = el(box, 'div');
+    el(row, 'div', 'when', 'ส่งเมื่อ ' + thaiTime(r.at));
+    if (r.file) el(row, 'div', '', r.file);
+    if (r.text) el(row, 'div', '', r.text);
+    el(row, 'small', '', r.replaced ? 'ถูกแทนที่ด้วยงานใหม่แล้ว' : r.moved ? 'ผ่านแล้ว ' + thaiTime(r.moved) : r.file ? 'รอตรวจ' : 'ส่งข้อความแล้ว');
+  });
+}
+
 function statusOf(ind, item) {
   if (!item.sent && !(item.review && item.review.status)) return ['ยังไม่ส่ง', ''];
   var files = item.files === undefined ? item.sent : item.files;
@@ -352,11 +376,12 @@ function itemCard(parent, ind, item, canSend) {
   var r = item.review;
   if (r) {
     var box = el(c, 'div', 'rv' + (s[1] === 'redo' ? ' redo' : ''));
-    el(box, 'b', '', 'ผลการตรวจจากผู้ดูแลระบบ' + (r.at ? ' · ' + r.at : ''));
+    el(box, 'b', '', 'ผลการตรวจจากผู้ดูแลระบบ' + (r.at ? ' · ' + thaiTime(r.at) : ''));
     if (r.gap) { el(box, 'small', '', 'ข้อเสนอแนะเพิ่มเติม'); el(box, 'div', '', r.gap); }
     if (r.result) { el(box, 'small', '', 'ผลการตรวจหลักฐาน'); el(box, 'div', '', r.result); }
   }
   if (!canSend) return;
+  myWork(c, item);
   var redo = s[1] === 'redo';
   var btn = el(c, 'button', item.sent && !redo ? 'ghost' : '', redo ? 'ส่งแก้ไข' : item.sent ? 'ส่งเพิ่ม' : 'ส่งงาน');
   btn.onclick = function () {
