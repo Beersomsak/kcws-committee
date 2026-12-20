@@ -1186,11 +1186,113 @@ function setOwners(x, key, list) {
     toast('บันทึกแล้ว', true); render();
   });
 }
+// assign-import:start
+// Reads the assignment list: "## ตัวชี้วัด X.Y" headings, table rows "| n | item text | name / name | note |"
+// and a fenced block of teacher names. Rows are matched by item text, never by number.
+function parseAssign(text, rubric) {
+  var out = { items: [], names: [], skipped: 0, unknown: [] }, id = '', fence = false;
+  var clean = function (s) { return s.replace(/\s+/g, ' ').trim(); };
+  var add = function (n) { if (n && out.names.indexOf(n) < 0) out.names.push(n); };
+  String(text || '').split('\n').forEach(function (line) {
+    line = line.trim();
+    var head = /^## ตัวชี้วัด\s+(\d+\.\d+)/.exec(line);
+    if (line.indexOf('```') === 0) { fence = !fence; return; }
+    if (fence) return add(clean(line));
+    if (head) { id = head[1]; return; }
+    if (line.charAt(0) === '#') { id = ''; return; }
+    var cell = line.split('|');
+    if (!id || cell.length < 5 || !/^\d+$/.test(cell[1].trim())) return;
+    var item = cell[2].trim();
+    if (((rubric[id] || {}).ev || []).indexOf(item) < 0) { out.unknown.push(id + ' ' + item); return; }
+    var names = cell[3].split('/').map(clean).filter(function (n) { return n && n.charAt(0) !== '('; });
+    // An empty owner would erase what was assigned by hand, so such rows are left alone.
+    if (!names.length) { out.skipped++; return; }
+    names.forEach(add);
+    out.items.push({ id: id, key: checkKey('e', item), names: names });
+  });
+  return out;
+}
+// assign-import:end
+var assignImport = { open: false, text: '', plan: null, busy: false };
+function planImport(text) {
+  var plan = parseAssign(text, RUBRIC), roster = (data.roster || []).slice();
+  plan.names.forEach(function (n) { if (roster.indexOf(n) < 0) roster.push(n); });
+  plan.added = roster.length - (data.roster || []).length;
+  plan.roster = roster;
+  plan.replaced = plan.items.filter(function (it) {
+    var x = data.indicators.filter(function (r) { return r.id === it.id; })[0];
+    var old = x ? ownersOf(x, it.key) : [];
+    return old.length && old.join('\n') !== it.names.join('\n');
+  }).length;
+  plan.error = !plan.items.length ? 'ไม่พบรายการมอบหมายในข้อความนี้'
+    : plan.unknown.length ? 'ข้อความหลักฐานไม่ตรงกับในระบบ: ' + plan.unknown.join(', ')
+    : roster.length > 200 || roster.some(function (n) { return n.length > 40; }) ? 'รายชื่อได้ไม่เกิน 200 คน คนละไม่เกิน 40 ตัวอักษร' : '';
+  return plan;
+}
+// One request at a time: every write takes the server lock.
+function runImport(plan) {
+  var send = function (fn, args, done) {
+    google.script.run.withSuccessHandler(done).withFailureHandler(function (e) {
+      assignImport.busy = false;
+      toast('นำเข้าไม่ครบ กดนำเข้าซ้ำได้: ' + String(e && e.message || e).replace(/^Error:\s*/, ''), false);
+      render();
+    })[fn].apply(null, args);
+  };
+  var patches = {};
+  plan.items.forEach(function (it) { (patches[it.id] = patches[it.id] || {})[it.key] = { owner: it.names.join('\n') }; });
+  var ids = Object.keys(patches);
+  var next = function (i) {
+    if (i >= ids.length) {
+      assignImport = { open: false, text: '', plan: null, busy: false };
+      toast('นำเข้าแล้ว ' + plan.items.length + ' ข้อ', true);
+      return render();
+    }
+    toast('กำลังนำเข้า ' + (i + 1) + '/' + ids.length, true);
+    send('updateRow', ['indicators', ids[i], { itemNotes: JSON.stringify(patches[ids[i]]) }], function (row) {
+      data.indicators.forEach(function (x) { if (x.id === ids[i]) x.itemNotes = row.itemNotes; });
+      addLog('แก้', 'indicators', ids[i], 'itemNotes', '');
+      next(i + 1);
+    });
+  };
+  assignImport.busy = true;
+  render();
+  send('saveRoster', [plan.roster.join('\n')], function (r) {
+    teacherShare = r; data.roster = r.names; next(0);
+  });
+}
+function importCard() {
+  var plan = assignImport.plan;
+  var area = h('textarea', { rows: 6, 'aria-label': 'ข้อความรายการมอบหมาย' });
+  area.value = assignImport.text;
+  area.oninput = function () { assignImport.text = area.value; if (assignImport.plan) { assignImport.plan = null; render(); } };
+  var file = h('input', { type: 'file', accept: '.md,.txt', 'aria-label': 'เลือกไฟล์รายการมอบหมาย' });
+  file.onchange = function () {
+    if (!file.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function () { assignImport.text = String(reader.result); assignImport.plan = planImport(assignImport.text); render(); };
+    reader.readAsText(file.files[0]);
+  };
+  var box = h('details', { class: 'card item', open: assignImport.open },
+    h('summary', {}, h('b', {}, 'นำเข้ารายการมอบหมาย')),
+    h('p', { class: 'muted' }, 'เลือกไฟล์ มอบหมายรายข้อ.md หรือวางข้อความ แล้วกดตรวจรายการ'),
+    h('p', {}, file), area,
+    h('p', {}, h('button', { class: 'btn', disabled: assignImport.busy || null, onclick: function () {
+      assignImport.plan = planImport(assignImport.text); render();
+    } }, 'ตรวจรายการ')),
+    plan && (plan.error ? h('p', { role: 'alert' }, plan.error) : h('div', {},
+      h('p', {}, 'จะใส่ผู้รับผิดชอบ ' + plan.items.length + ' ข้อ · แทนที่ของเดิม ' + plan.replaced + ' ข้อ · ข้าม ' +
+        plan.skipped + ' ข้อที่ไม่มีชื่อ · เพิ่มครู ' + plan.added + ' คน (รวม ' + plan.roster.length + ' คน)'),
+      h('button', { class: 'btn gold', disabled: assignImport.busy || null, onclick: function () { runImport(plan); } },
+        assignImport.busy ? 'กำลังนำเข้า…' : 'นำเข้า'))));
+  box.ontoggle = function () { assignImport.open = box.open; };
+  return box;
+}
 views.assign = function () {
   var roster = data.roster || [];
   return [h('h2', {}, 'มอบหมายผู้รับผิดชอบรายข้อ'),
     !roster.length && h('div', { class: 'card item' }, 'ยังไม่มีรายชื่อครู ',
       h('button', { class: 'btn gold', onclick: function () { go('settings'); } }, 'เพิ่มรายชื่อ')),
+    importCard(),
     data.indicators.map(function (x) {
       var items = (RUBRIC[x.id] || { ev: [] }).ev;
       var have = items.filter(function (t) { return ownersOf(x, checkKey('e', t)).length; }).length;
