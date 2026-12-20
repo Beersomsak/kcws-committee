@@ -180,6 +180,8 @@
   .ck-sum .ck-item > div { flex: 1; }
   @media (max-width: 480px) { .ck-row { grid-template-columns: 1fr; gap: 8px; } .ck-btns button { flex: 1; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ev-folder { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
+  .ev-folder button { border: 0; background: none; cursor: pointer; color: var(--navy); padding: 4px 6px; }
   .two textarea { min-height: 112px; }
   .savebar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dirty { color: var(--bad); font-size: 13.5px; }
@@ -626,6 +628,7 @@ var views = {
           downloadCsv('รายงานผลประเมินตนเอง.csv', [head].concat(rows));
         } }, 'Export Excel (CSV)'),
         h('button', { class: 'btn', onclick: function () { window.print(); } }, 'พิมพ์ / บันทึกเป็น PDF')),
+      lineCard(),
       h('div', { class: 'scroll' }, h('table', { class: 'rep' },
         h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))),
         h('tbody', {}, rows.map(function (r) { return h('tr', {}, r.map(function (c) { return h('td', {}, c); })); })))),
@@ -935,14 +938,6 @@ function folderLinks(id, text, get, painters) {
   return box;
 }
 
-function evidenceList(id, items, getPicks, painters) {
-  return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'หลักฐานที่กรรมการดู'), h('span', {}, items.length + ' ข้อ')),
-    items.map(function (t, i) {
-      return h('div', { class: 'ck-sum' }, h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)),
-        h('div', {}, t, folderLinks(id, t, getPicks, painters))));
-    }));
-}
-
 function ownerField(get, set) {
   var chips = h('span', { class: 'ck-owners' });
   function names() { return get().split('\n').filter(Boolean); }
@@ -971,32 +966,33 @@ function ownerField(get, set) {
 }
 
 // Built once per page view: only the folder links and the count repaint, so typing is never interrupted.
-function evidenceSummary(id, items, getPicks, painters, notes) {
-  var count = h('span', {});
+// Matching one evidence item with its Drive folders. Only an admin changes it.
+function itemFolders(id, text, getPicks, setPicks, painters) {
+  var key = checkKey('e', text);
+  var box = h('div', { class: 'f' });
+  function toggle(folder, on) {
+    var p = getPicks(), ids = (p[key] || []).filter(function (v) { return v !== folder; });
+    if (on) ids.push(folder);
+    if (ids.length) p[key] = ids; else delete p[key];
+    setPicks(p);
+  }
   function paint() {
-    var folders = numberedFolders(id);
-    if (!folders) { count.textContent = ''; return; }
-    var picks = getPicks();
-    var n = items.filter(function (t) { return pickedFolders(folders, picks, t).length; }).length;
-    count.textContent = 'เลือกโฟลเดอร์แล้ว ' + n + ' / ' + items.length + ' ข้อ';
+    var folders = numberedFolders(id), found = folders ? pickedFolders(folders, getPicks(), text) : [];
+    var add = isAdmin() && folders && h('select', { 'aria-label': 'เลือกโฟลเดอร์ของ ' + text }, h('option', { value: '' }, '+ เลือกโฟลเดอร์'),
+      folders.filter(function (f) { return !found.some(function (g) { return g.id === f.id; }); })
+        .map(function (f) { return h('option', { value: f.id }, folderLabel(f)); }));
+    if (add) add.onchange = function () { if (add.value) toggle(add.value, true); };
+    box.replaceChildren.apply(box, [h('span', {}, 'โฟลเดอร์งานประกอบ'),
+      h('span', { class: 'ck-refs' }, found.map(function (f) {
+        return h('span', { class: 'ev-folder' },
+          h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full }, icon('folder'), h('span', {}, folderLabel(f))),
+          isAdmin() && h('button', { type: 'button', 'aria-label': 'เอาโฟลเดอร์ ' + f.name + ' ออก', onclick: function () { toggle(f.id, false); } }, '✕'));
+      }), !found.length && h('span', { class: 'ck-miss' }, folders ? 'ยังไม่ได้เลือกโฟลเดอร์' : 'โหลดรายชื่อโฟลเดอร์ไม่ได้')),
+      add].filter(Boolean));
   }
   paint();
   painters.push(paint);
-  return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'สรุปหลักฐานสำหรับกรรมการ'), count),
-    items.map(function (t, i) {
-      var key = checkKey('e', t);
-      function box(field, label) {
-        var el = h('textarea', { value: notes.get(key, field), disabled: !canEdit(), maxlength: '1500', rows: '2', 'aria-label': label + ' ข้อ ' + (i + 1) });
-        el.oninput = function () { notes.set(key, field, el.value); };
-        return h('label', { class: 'f' }, label, el);
-      }
-      return h('div', { class: 'ck-sum' }, h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {},
-        h('b', {}, t),
-        folderLinks(id, t, getPicks, painters),
-        box('note', 'บันทึกรายละเอียดการตรวจสอบ'),
-        box('gap', 'สิ่งที่ต้องเพิ่มเติม'),
-        ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }))));
-    }));
+  return box;
 }
 
 function copyText(text, done) {
@@ -1013,30 +1009,62 @@ function copyText(text, done) {
   else fallback();
 }
 
-// Plain text for pasting into LINE. Empty fields are left out.
-function lineReport(x, items, val, getPicks, notes) {
-  var lines = [x.id + ' ' + x.name];
-  var head = [val('level') && 'ระดับ ' + val('level'), val('status')].filter(Boolean).join(' · ');
-  if (head) lines.push(head);
-  lines.push('', 'หลักฐานที่กรรมการดู');
-  var folders = numberedFolders(x.id) || [], picks = getPicks();
-  items.forEach(function (t, i) {
-    var key = checkKey('e', t);
-    lines.push('', (i + 1) + ') ' + t);
-    var found = pickedFolders(folders, picks, t);
-    if (found.length) found.forEach(function (f) { lines.push('📁 ' + folderLabel(f)); });
-    else if (folders.length) lines.push('📁 ยังไม่ได้เลือกโฟลเดอร์');
-    var note = notes.get(key, 'note').trim(), gap = notes.get(key, 'gap').trim();
-    var owners = notes.get(key, 'owner').split('\n').filter(Boolean).join(', ');
-    if (note) lines.push('ตรวจสอบ: ' + note);
-    if (gap) lines.push('ต้องเพิ่มเติม: ' + gap);
-    if (owners) lines.push('ผู้รับผิดชอบ: ' + owners);
+// Plain text of every standard for pasting into LINE, from what is saved. Empty fields are left out.
+// Returns one block per indicator so a long report can be split between indicators.
+function lineBlocks() {
+  var parse = function (s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } };
+  var blocks = [];
+  [1, 2, 3].forEach(function (n) {
+    byStd(n).forEach(function (x, at) {
+      var lines = at ? [] : ['มาตรฐานที่ ' + n + ' ' + STD[n], ''];
+      lines.push(x.id + ' ' + x.name);
+      var head = [x.level && 'ระดับ ' + x.level, x.status].filter(Boolean).join(' · ');
+      if (head) lines.push(head);
+      var folders = numberedFolders(x.id) || [], picks = parse(x.picks), notes = parse(x.itemNotes);
+      ((RUBRIC[x.id] || {}).ev || []).forEach(function (t, i) {
+        var o = notes[checkKey('e', t)] || {};
+        lines.push((i + 1) + ') ' + t + (o.status ? ' [' + o.status + ']' : ''));
+        pickedFolders(folders, picks, t).forEach(function (f) { lines.push('📁 ' + folderLabel(f)); });
+        if (o.note) lines.push('ผลตรวจ: ' + o.note.trim());
+        if (o.gap) lines.push('ต้องเพิ่มเติม: ' + o.gap.trim());
+        if (o.owner) lines.push('ผู้รับผิดชอบ: ' + o.owner.split('\n').filter(Boolean).join(', '));
+      });
+      if ((x.note || '').trim()) lines.push('บันทึกภาพรวม: ' + x.note.trim());
+      if ((x.gap || '').trim()) lines.push('ต้องเพิ่มเติมภาพรวม: ' + x.gap.trim());
+      var f = data.folders && data.folders[x.id];
+      if (f && f.url) lines.push('โฟลเดอร์หลักฐาน: ' + f.url);
+      blocks.push(lines.join('\n'));
+    });
   });
-  if (val('note').trim()) lines.push('', 'บันทึกภาพรวม: ' + val('note').trim());
-  if (val('gap').trim()) lines.push('', 'ต้องเพิ่มเติมภาพรวม: ' + val('gap').trim());
-  var f = data.folders && data.folders[x.id];
-  if (f && f.url) lines.push('', 'โฟลเดอร์หลักฐาน: ' + f.url);
-  return lines.join('\n');
+  return blocks;
+}
+
+// LINE cuts a message at 10,000 characters.
+var LINE_MAX = 10000;
+function lineParts(blocks) {
+  return blocks.reduce(function (parts, b) {
+    var last = parts.length - 1;
+    if (last >= 0 && parts[last].length + b.length + 2 <= LINE_MAX) parts[last] += '\n\n' + b;
+    else parts.push(b);
+    return parts;
+  }, []);
+}
+
+function lineCard() {
+  var parts = lineParts(lineBlocks());
+  var unsaved = Object.keys(evalDrafts).some(function (id) { return Object.keys(evalDrafts[id]).length; });
+  var copy = function (text, label) {
+    return h('button', { type: 'button', class: 'btn gold', onclick: function () {
+      copyText(text, function (ok) { toast(ok ? 'คัดลอกแล้ว ไปวางใน LINE ได้เลย' : 'คัดลอกไม่ได้ ลองอีกครั้ง', ok); });
+    } }, label);
+  };
+  return h('div', { class: 'card item no-print' },
+    h('b', {}, 'ส่งผลการประเมินให้ผู้บริหารทาง LINE'),
+    h('div', { class: 'muted' }, 'รวมทุกมาตรฐาน ทุกตัวชี้วัด จากข้อมูลที่บันทึกแล้ว'),
+    unsaved && h('div', { class: 'ck-miss' }, 'มีผลประเมินที่ยังไม่ได้บันทึก จะไม่อยู่ในข้อความ'),
+    parts.length > 1 && h('div', { class: 'muted' }, 'ยาวเกินหนึ่งข้อความ LINE คัดลอกและส่งทีละส่วน'),
+    h('div', { class: 'links' }, parts.length === 1 ? copy(parts[0], 'คัดลอกส่ง LINE ทุกมาตรฐาน')
+      : parts.map(function (t, i) { return copy(t, 'คัดลอกส่วนที่ ' + (i + 1) + ' / ' + parts.length); })));
 }
 
 function checkList(title, prefix, items, get, set) {
@@ -1070,7 +1098,7 @@ function checkList(title, prefix, items, get, set) {
 }
 
 // Subfolder list. An admin matches each subfolder with the evidence items it answers.
-function folderList(id, items, get, set) {
+function folderList(id, items, get, set, painters) {
   var f = data.folders && data.folders[id];
   if (!f) return null;
   function link(url, label, no) {
@@ -1088,11 +1116,17 @@ function folderList(id, items, get, set) {
       status.textContent = nos.length ? 'ตรงกับหลักฐานข้อ ' + nos.join(', ') : 'ยังไม่ได้จับคู่';
     }
     paint();
+    var boxes = [];
+    painters.push(function () {
+      paint();
+      boxes.forEach(function (b, i) { b.checked = has(get(), items[i]); });
+    });
     return h('div', { class: 'ck-folder' }, link(s.url, s.name, s.no),
       h('div', { class: 'ck-under' }, status, isAdmin() && items.length > 0 && h('details', { class: 'ck-pick' },
         h('summary', {}, 'เลือกหลักฐานข้อที่ตรง'),
         items.map(function (t, i) {
           var box = h('input', { type: 'checkbox', checked: has(get(), t) });
+          boxes.push(box);
           box.onchange = function () {
             var p = get(), key = checkKey('e', t);
             var ids = (p[key] || []).filter(function (v) { return v !== s.id; });
@@ -1452,7 +1486,9 @@ views.eval = function () {
   function mark() {
     var dirty = Object.keys(draft).some(function (k) { return draft[k] !== (x[k] || ''); });
     note.textContent = dirty ? 'ยังไม่ได้บันทึก' : '';
+    marks.forEach(function (m) { m(); });
   }
+  var marks = [];
   function area(k, label, kind, options) {
     var props = { value: val(k), disabled: !canEdit() || (k === 'status' && !isAdmin()), 'aria-label': label }, el;
     if (kind === 'select') {
@@ -1512,33 +1548,81 @@ views.eval = function () {
       mark();
     }
   };
-  mark();
-  return [
-    h('h2', {}, 'บันทึกผลการประเมินตัวชี้วัด'),
-    h('div', { class: 'chips' }, data.indicators.map(function (r) {
+  // Saves one evidence item only; what is typed elsewhere on the page stays unsaved.
+  function saveItem(key, btn) {
+    var d = parseNotes(draft.itemNotes), patch = {}, sent = d[key];
+    if (sent) { var one = {}; one[key] = sent; patch.itemNotes = JSON.stringify(one); }
+    if ('picks' in draft && draft.picks !== (x.picks || '')) patch.picks = draft.picks;
+    if (!Object.keys(patch).length) return toast('ไม่มีอะไรเปลี่ยน', true);
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (saved) {
+        var left = parseNotes(draft.itemNotes);
+        if (JSON.stringify(left[key]) === JSON.stringify(sent)) delete left[key];
+        if (Object.keys(left).length) draft.itemNotes = JSON.stringify(left); else delete draft.itemNotes;
+        if (draft.picks === patch.picks) delete draft.picks;
+        Object.keys(patch).forEach(function (k) {
+          x[k] = saved[k];
+          addLog('แก้', 'indicators', x.id, k, patch[k]);
+        });
+        btn.disabled = false;
+        mark();
+        toast('บันทึกข้อนี้แล้ว', true);
+      })
+      .withFailureHandler(function (e) {
+        btn.disabled = false;
+        toast('ยังไม่ได้บันทึก: ' + String(e && e.message || e).replace(/^Error:\s*/, ''), false);
+      })
+      .updateRow('indicators', x.id, patch);
+  }
+  function evCard(t, i) {
+    var key = checkKey('e', t);
+    function text(field, label) {
+      var el = h('textarea', { value: notes.get(key, field), disabled: !canEdit(), maxlength: '1500', rows: '2', 'aria-label': label + ' ข้อ ' + (i + 1) });
+      el.oninput = function () { notes.set(key, field, el.value); };
+      return h('label', { class: 'f' }, label, el);
+    }
+    var ready = h('select', { disabled: !canEdit() || !isAdmin(), 'aria-label': 'สถานะความพร้อม ข้อ ' + (i + 1) },
+      [['', 'ยังไม่ระบุ'], ['พร้อม', 'พร้อม'], ['ต้องเติม', 'ต้องเติม'], ['เร่งด่วน', 'เร่งด่วน']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+    ready.value = notes.get(key, 'status');
+    ready.onchange = function () { notes.set(key, 'status', ready.value); };
+    var dirty = h('span', { class: 'dirty' });
+    marks.push(function () { dirty.textContent = parseNotes(draft.itemNotes)[key] ? 'ยังไม่ได้บันทึก' : ''; });
+    var btn = h('button', { type: 'button', class: 'btn', onclick: function () { saveItem(key, btn); } }, 'บันทึกข้อนี้');
+    return h('div', { class: 'card item' },
+      h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, h('b', {}, t))),
+      itemFolders(x.id, t, getPicks, setPicks, painters),
+      text('note', 'ผลการตรวจหลักฐาน'),
+      text('gap', 'สิ่งที่ต้องเพิ่มเติม'),
+      ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }),
+      h('label', { class: 'f' }, 'สถานะความพร้อม', ready),
+      canEdit() && h('div', { class: 'savebar no-print' }, btn, dirty));
+  }
+  var std = x.id.split('.')[0];
+  var out = [
+    h('h2', {}, 'มาตรฐานที่ ' + std + ' ' + STD[std]),
+    h('div', { class: 'chips' }, byStd(+std).map(function (r) {
       return h('button', { class: r.id === x.id ? 'on' : null, title: r.name, onclick: function () { openEval(r.id); } }, r.id);
     })),
     h('div', { class: 'card item' },
       h('h3', {}, icon('edit'), x.id + ' ' + x.name),
+      h('div', { class: 'muted' }, 'หลักฐานที่ใช้ประกอบการประเมิน ' + rub.ev.length + ' ข้อ'),
+      h('details', {}, h('summary', {}, 'โฟลเดอร์หลักฐานทั้งหมดของตัวชี้วัดนี้'), folderList(x.id, rub.ev, getPicks, setPicks, painters))),
+    rub.ev.map(evCard),
+    h('div', { class: 'card item' },
+      h('h3', {}, icon('edit'), 'ประเมินระดับคุณภาพ ' + x.id),
       levels,
       checkList('เกณฑ์ระดับ 5 ต้องมีครบทุกข้อ', 'r', rub.req, getChecks, setChecks),
-      evidenceList(x.id, rub.ev, getPicks, painters),
-      folderList(x.id, rub.ev, getPicks, setPicks),
-      evidenceSummary(x.id, rub.ev, getPicks, painters, notes),
-      area('status', 'สถานะความพร้อม', 'select', ['พร้อม', 'ต้องเติม', 'เร่งด่วน']),
+      area('status', 'สถานะความพร้อมของตัวชี้วัด', 'select', ['พร้อม', 'ต้องเติม', 'เร่งด่วน']),
       h('div', { class: 'two' }, area('note', 'บันทึกภาพรวมทั้งตัวชี้วัด'), area('gap', 'สิ่งที่ต้องเพิ่มเติมภาพรวม')),
-      h('div', { class: 'ck-line no-print' }, h('button', { type: 'button', class: 'btn', onclick: function () {
-        copyText(lineReport(x, rub.ev, val, getPicks, notes), function (ok) {
-          if (!ok) return toast('คัดลอกไม่ได้ ลองอีกครั้ง', false);
-          toast(note.textContent ? 'คัดลอกแล้ว (ยังไม่ได้กดบันทึก)' : 'คัดลอกแล้ว ไปวางใน LINE ได้เลย', true);
-        });
-      } }, 'คัดลอกส่ง LINE ให้ผู้บริหาร')),
       canEdit() && h('div', { class: 'savebar no-print' }, saveBtn, note),
       lastEdit('indicators', x.id)),
     sentBox(x.id) && h('div', { class: 'card item' }, sentBox(x.id)),
     handInBox(x, function () { return Object.keys(draft).some(function (k) { return draft[k] !== (x[k] || ''); }); }),
     suggestionBox(x.id)
   ];
+  mark();
+  return out;
 };
 
 // Phase 3: upload, calendar, announcements, school info.
