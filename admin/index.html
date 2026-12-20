@@ -495,6 +495,11 @@ function publicBox(table, row) {
 
 var TABLE_TH = { events: 'ปฏิทิน', news: 'ประกาศ', indicators: 'ตัวชี้วัด', evidence: 'หลักฐาน', bp: 'Best Practice', tasks: 'Checklist', sar: 'SAR', settings: 'ตั้งค่า', share: 'ลิงก์กรรมการ', suggestions: 'ข้อเสนอกรรมการ' };
 
+// Item readiness saved before it became pass / redo is shown as the matching new choice.
+function itemStatus(v) {
+  return { 'พร้อม': 'ผ่าน', 'ต้องเติม': 'แก้ไขและส่งใหม่อีกครั้ง', 'เร่งด่วน': 'แก้ไขและส่งใหม่อีกครั้ง' }[v] || v || '';
+}
+
 // Parse YYYY-MM-DD as a local date; new Date('YYYY-MM-DD') would read it as UTC.
 function parseDate(s) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
@@ -993,7 +998,7 @@ function lineBlocks() {
       var notes = parse(x.itemNotes);
       evItems(x.id).forEach(function (t, i) {
         var o = notes[checkKey('e', t)] || {};
-        lines.push((i + 1) + ') ' + t + (o.status ? ' [' + o.status + ']' : ''));
+        lines.push((i + 1) + ') ' + t + (o.status ? ' [' + itemStatus(o.status) + ']' : ''));
         var folder = (sheetRow(x.id, checkKey('e', t)) || {}).folder;
         if (folder && folder.name) lines.push('📁 ' + folder.name);
         var checked = (sheetRow(x.id, checkKey('e', t)) || {}).result;
@@ -1519,8 +1524,8 @@ views.eval = function () {
       return h('label', { class: 'f' }, label, el);
     }
     var ready = h('select', { disabled: !canEdit() || !isAdmin(), 'aria-label': 'สถานะความพร้อม ข้อ ' + (i + 1) },
-      [['', 'ยังไม่ระบุ'], ['พร้อม', 'พร้อม'], ['ต้องเติม', 'ต้องเติม'], ['เร่งด่วน', 'เร่งด่วน']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-    ready.value = notes.get(key, 'status');
+      [['', 'ยังไม่ระบุ'], ['ผ่าน', 'ผ่าน'], ['แก้ไขและส่งใหม่อีกครั้ง', 'แก้ไขและส่งใหม่อีกครั้ง']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+    ready.value = itemStatus(notes.get(key, 'status'));
     ready.onchange = function () { notes.set(key, 'status', ready.value); };
     var dirty = h('span', { class: 'dirty' });
     marks.push(function () { dirty.textContent = parseNotes(draft.itemNotes)[key] ? 'ยังไม่ได้บันทึก' : ''; });
