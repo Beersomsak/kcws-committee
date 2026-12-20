@@ -608,17 +608,16 @@ var views = {
   },
 
   report: function () {
-    var head = ['ตัวชี้วัด', 'ระดับ', 'สถานะ', 'เกณฑ์ระดับ 5', 'หลักฐานที่จับคู่โฟลเดอร์', 'บันทึกการตรวจสอบ', 'สิ่งที่ต้องเพิ่มเติม', 'BP', 'หลักฐาน', 'กรรมการเห็น'];
+    var head = ['ตัวชี้วัด', 'ระดับ', 'สถานะ', 'เกณฑ์ระดับ 5', 'หลักฐานที่มีโฟลเดอร์', 'บันทึกการตรวจสอบ', 'สิ่งที่ต้องเพิ่มเติม', 'BP', 'หลักฐาน', 'กรรมการเห็น'];
     function tally(x, list, prefix) {
       var items = (RUBRIC[x.id] || {})[list] || [], c = {};
       try { c = JSON.parse(x.checks || '{}') || {}; } catch (e) {}
       return items.filter(function (t) { return c[checkKey(prefix, t)] === 'yes'; }).length + ' / ' + items.length;
     }
     function matched(x) {
-      var items = (RUBRIC[x.id] || {}).ev || [], p = {}, folders = numberedFolders(x.id);
-      if (!folders) return '-';
-      try { p = JSON.parse(x.picks || '{}') || {}; } catch (e) {}
-      return items.filter(function (t) { return pickedFolders(folders, p, t).length; }).length + ' / ' + items.length;
+      var items = (RUBRIC[x.id] || {}).ev || [];
+      if (!data.sheetChecks || !data.sheetChecks.items[x.id]) return '-';
+      return items.filter(function (t) { return (sheetRow(x.id, checkKey('e', t)) || {}).folder; }).length + ' / ' + items.length;
     }
     var rows = data.indicators.map(function (x) {
       var b = data.bp.filter(function (y) { return y.id === x.id; })[0];
@@ -887,7 +886,7 @@ views.share = function () {
     suggestionBox(),
     h('div', { class: 'card' },
       h('b', {}, 'กรรมการเห็น'),
-      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, รายการหลักฐานตามเกณฑ์, โฟลเดอร์หลักฐานของทุกตัวชี้วัดและโฟลเดอร์ที่จับคู่ไว้ (เห็นโดยไม่ต้องติ๊ก), ไฟล์ครูที่กดผ่านแล้ว (ไม่มีชื่อผู้ส่ง), ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
+      h('div', {}, '16 ตัวชี้วัด, ระดับประเมินตนเอง, รายการหลักฐานตามเกณฑ์, โฟลเดอร์หลักฐานของทุกตัวชี้วัดและโฟลเดอร์เอกสารประกอบรายข้อจาก Google Sheet (เห็นโดยไม่ต้องติ๊ก), ไฟล์ครูที่กดผ่านแล้ว (ไม่มีชื่อผู้ส่ง), ชื่อ Best Practice ที่สถานะ "มี" และลิงก์ที่ติ๊ก "ให้กรรมการเห็นลิงก์นี้" ในหน้า คลังหลักฐาน, Best Practice, SAR'),
       h('b', {}, 'ก่อนติ๊กลิงก์'),
       h('div', {}, 'เปิดโฟลเดอร์ดูให้ครบว่าไม่มีข้อมูลนักเรียน รวมถึงโฟลเดอร์ย่อยและ shortcut ใครที่ได้ลิงก์ต่อจากกรรมการก็เห็นได้'))
   ];
@@ -913,34 +912,6 @@ function numberedFolders(id) {
     return { id: String(s.url).replace(/[?#].*$/, '').split('/').pop(), no: m ? +m[1] : i + 1,
       name: s.name.replace(/^\s*(\d+\s*\.?|-)\s*/, ''), full: s.name, url: s.url };
   });
-}
-
-// Folders an admin picked for one evidence item, in the order they appear in Drive.
-function pickedFolders(folders, picks, text) {
-  var ids = picks[checkKey('e', text)];
-  if (!Array.isArray(ids)) return [];
-  return folders.filter(function (f) { return ids.indexOf(f.id) >= 0 && /^https:\/\//.test(f.url); });
-}
-
-function folderLabel(f) { return 'โฟลเดอร์ ' + f.no + ' ' + f.name; }
-
-// The folders an admin matched with one evidence item, shown by name.
-function folderLinks(id, text, get, painters) {
-  var box = h('span', { class: 'ck-refs' });
-  function paint() {
-    var folders = numberedFolders(id);
-    box.textContent = '';
-    if (!folders) return;
-    var found = pickedFolders(folders, get(), text);
-    if (!found.length) box.appendChild(h('span', { class: 'ck-miss' }, 'ยังไม่ได้เลือกโฟลเดอร์'));
-    found.forEach(function (f) {
-      box.appendChild(h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full },
-        icon('folder'), h('span', {}, folderLabel(f))));
-    });
-  }
-  paint();
-  painters.push(paint);
-  return box;
 }
 
 function ownerField(get, set) {
@@ -979,7 +950,7 @@ function sheetNote(id) {
 }
 function sheetFolder(id, key) {
   var f = (sheetRow(id, key) || {}).folder;
-  return h('div', { class: 'f' }, h('span', {}, 'โฟลเดอร์งานประกอบ'),
+  return h('div', { class: 'f' }, h('span', {}, 'โฟลเดอร์เอกสารประกอบให้กรรมการเห็น'),
     f ? h('div', { class: 'ev-sheet-folder' }, h('span', {}, icon('folder'), f.name || 'โฟลเดอร์ใน Drive'),
       h('a', { class: 'btn', href: f.url, target: '_blank', rel: 'noopener noreferrer' }, 'เปิดโฟลเดอร์'))
       : h('span', { class: 'ck-miss' }, sheetNote(id) || 'ยังไม่มีลิงก์ใน Sheet'));
@@ -988,35 +959,6 @@ function sheetResult(id, key) {
   var text = (sheetRow(id, key) || {}).result;
   return h('div', { class: 'f' }, h('span', {}, 'ผลการตรวจหลักฐาน (จาก Google Sheet)'),
     text ? h('div', { class: 'ev-result' }, text) : h('span', { class: 'ck-miss' }, sheetNote(id) || 'ยังไม่มีผลตรวจใน Sheet'));
-}
-
-// Matching one evidence item with its Drive folders. Only an admin changes it.
-function itemFolders(id, text, getPicks, setPicks, painters) {
-  var key = checkKey('e', text);
-  var box = h('div', { class: 'f' });
-  function toggle(folder, on) {
-    var p = getPicks(), ids = (p[key] || []).filter(function (v) { return v !== folder; });
-    if (on) ids.push(folder);
-    if (ids.length) p[key] = ids; else delete p[key];
-    setPicks(p);
-  }
-  function paint() {
-    var folders = numberedFolders(id), found = folders ? pickedFolders(folders, getPicks(), text) : [];
-    var add = isAdmin() && folders && h('select', { 'aria-label': 'เลือกโฟลเดอร์ของ ' + text }, h('option', { value: '' }, '+ เลือกโฟลเดอร์'),
-      folders.filter(function (f) { return !found.some(function (g) { return g.id === f.id; }); })
-        .map(function (f) { return h('option', { value: f.id }, folderLabel(f)); }));
-    if (add) add.onchange = function () { if (add.value) toggle(add.value, true); };
-    box.replaceChildren.apply(box, [h('span', {}, 'จับคู่โฟลเดอร์ให้กรรมการเห็น'),
-      h('span', { class: 'ck-refs' }, found.map(function (f) {
-        return h('span', { class: 'ev-folder' },
-          h('a', { class: 'ck-ref', href: f.url, target: '_blank', rel: 'noopener noreferrer', title: f.full }, icon('folder'), h('span', {}, folderLabel(f))),
-          isAdmin() && h('button', { type: 'button', 'aria-label': 'เอาโฟลเดอร์ ' + f.name + ' ออก', onclick: function () { toggle(f.id, false); } }, '✕'));
-      }), !found.length && h('span', { class: 'ck-miss' }, folders ? 'ยังไม่ได้เลือกโฟลเดอร์' : 'โหลดรายชื่อโฟลเดอร์ไม่ได้')),
-      add].filter(Boolean));
-  }
-  paint();
-  painters.push(paint);
-  return box;
 }
 
 function copyText(text, done) {
@@ -1044,15 +986,15 @@ function lineBlocks() {
       lines.push(x.id + ' ' + x.name);
       var head = [x.level && 'ระดับ ' + x.level, x.status].filter(Boolean).join(' · ');
       if (head) lines.push(head);
-      var folders = numberedFolders(x.id) || [], picks = parse(x.picks), notes = parse(x.itemNotes);
+      var notes = parse(x.itemNotes);
       ((RUBRIC[x.id] || {}).ev || []).forEach(function (t, i) {
         var o = notes[checkKey('e', t)] || {};
         lines.push((i + 1) + ') ' + t + (o.status ? ' [' + o.status + ']' : ''));
-        pickedFolders(folders, picks, t).forEach(function (f) { lines.push('📁 ' + folderLabel(f)); });
+        var folder = (sheetRow(x.id, checkKey('e', t)) || {}).folder;
+        if (folder && folder.name) lines.push('📁 ' + folder.name);
         var checked = (sheetRow(x.id, checkKey('e', t)) || {}).result;
         if (checked) lines.push('ผลตรวจ: ' + checked);
-        if (o.note) lines.push('บันทึกเพิ่มเติม: ' + o.note.trim());
-        if (o.gap) lines.push('ต้องเพิ่มเติม: ' + o.gap.trim());
+        if (o.gap) lines.push('ข้อเสนอแนะเพิ่มเติม: ' + o.gap.trim());
         if (o.owner) lines.push('ผู้รับผิดชอบ: ' + o.owner.split('\n').filter(Boolean).join(', '));
       });
       if ((x.note || '').trim()) lines.push('บันทึกภาพรวม: ' + x.note.trim());
@@ -1124,7 +1066,7 @@ function checkList(title, prefix, items, get, set) {
 }
 
 // Subfolder list. An admin matches each subfolder with the evidence items it answers.
-function folderList(id, items, get, set, painters) {
+function folderList(id) {
   var f = data.folders && data.folders[id];
   if (!f) return null;
   function link(url, label, no) {
@@ -1133,35 +1075,7 @@ function folderList(id, items, get, set, painters) {
       no === undefined ? icon('folder') : h('span', { class: 'ck-no' }, String(no)), label);
   }
   function row(s) {
-    var status = h('span', {});
-    function has(p, t) { return (p[checkKey('e', t)] || []).indexOf(s.id) >= 0; }
-    function paint() {
-      var p = get(), nos = [];
-      items.forEach(function (t, i) { if (has(p, t)) nos.push(i + 1); });
-      status.className = nos.length ? 'ck-match' : 'ck-match none';
-      status.textContent = nos.length ? 'ตรงกับหลักฐานข้อ ' + nos.join(', ') : 'ยังไม่ได้จับคู่';
-    }
-    paint();
-    var boxes = [];
-    painters.push(function () {
-      paint();
-      boxes.forEach(function (b, i) { b.checked = has(get(), items[i]); });
-    });
-    return h('div', { class: 'ck-folder' }, link(s.url, s.name, s.no),
-      h('div', { class: 'ck-under' }, status, isAdmin() && items.length > 0 && h('details', { class: 'ck-pick' },
-        h('summary', {}, 'เลือกหลักฐานข้อที่ตรง'),
-        items.map(function (t, i) {
-          var box = h('input', { type: 'checkbox', checked: has(get(), t) });
-          boxes.push(box);
-          box.onchange = function () {
-            var p = get(), key = checkKey('e', t);
-            var ids = (p[key] || []).filter(function (v) { return v !== s.id; });
-            if (box.checked) ids.push(s.id);
-            if (ids.length) p[key] = ids; else delete p[key];
-            set(p); paint();
-          };
-          return h('label', {}, box, h('span', { class: 'ck-no' }, String(i + 1)), h('span', {}, t));
-        }))));
+    return h('div', { class: 'ck-folder' }, link(s.url, s.name, s.no));
   }
   return h('div', { class: 'ck' }, h('div', { class: 'ck-head' }, h('b', {}, 'โฟลเดอร์หลักฐาน')),
     link(f.url, 'เปิดโฟลเดอร์ตัวชี้วัด ' + id),
@@ -1544,15 +1458,6 @@ views.eval = function () {
     mark();
   }
   var rub = RUBRIC[x.id] || { req: [], ev: [] };
-  function getPicks() {
-    try { return JSON.parse(val('picks') || '{}') || {}; } catch (e) { return {}; }
-  }
-  var painters = [];
-  function setPicks(p) {
-    draft.picks = Object.keys(p).length ? JSON.stringify(p) : '';
-    mark();
-    painters.forEach(function (paint) { paint(); });
-  }
   function parseNotes(s) {
     try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; }
   }
@@ -1578,7 +1483,6 @@ views.eval = function () {
   function saveItem(key, btn) {
     var d = parseNotes(draft.itemNotes), patch = {}, sent = d[key];
     if (sent) { var one = {}; one[key] = sent; patch.itemNotes = JSON.stringify(one); }
-    if ('picks' in draft && draft.picks !== (x.picks || '')) patch.picks = draft.picks;
     if (!Object.keys(patch).length) return toast('ไม่มีอะไรเปลี่ยน', true);
     btn.disabled = true;
     google.script.run
@@ -1586,7 +1490,6 @@ views.eval = function () {
         var left = parseNotes(draft.itemNotes);
         if (JSON.stringify(left[key]) === JSON.stringify(sent)) delete left[key];
         if (Object.keys(left).length) draft.itemNotes = JSON.stringify(left); else delete draft.itemNotes;
-        if (draft.picks === patch.picks) delete draft.picks;
         Object.keys(patch).forEach(function (k) {
           x[k] = saved[k];
           addLog('แก้', 'indicators', x.id, k, patch[k]);
@@ -1619,9 +1522,8 @@ views.eval = function () {
       h('div', { class: 'ck-item' }, h('span', { class: 'ck-no' }, String(i + 1)), h('div', {}, h('b', {}, t))),
       sheetFolder(x.id, key),
       sheetResult(x.id, key),
-      itemFolders(x.id, t, getPicks, setPicks, painters),
-      text('note', 'บันทึกเพิ่มเติม'),
-      text('gap', 'สิ่งที่ต้องเพิ่มเติม'),
+      // Kept in the gap field, so what was typed before stays.
+      text('gap', 'ข้อเสนอแนะเพิ่มเติม'),
       ownerField(function () { return notes.get(key, 'owner'); }, function (v) { notes.set(key, 'owner', v); }),
       h('label', { class: 'f' }, 'สถานะความพร้อม', ready),
       canEdit() && h('div', { class: 'savebar no-print' }, btn, dirty));
@@ -1635,7 +1537,7 @@ views.eval = function () {
     h('div', { class: 'card item' },
       h('h3', {}, icon('edit'), x.id + ' ' + x.name),
       h('div', { class: 'muted' }, 'หลักฐานที่ใช้ประกอบการประเมิน ' + rub.ev.length + ' ข้อ'),
-      h('details', {}, h('summary', {}, 'โฟลเดอร์หลักฐานทั้งหมดของตัวชี้วัดนี้'), folderList(x.id, rub.ev, getPicks, setPicks, painters))),
+      h('details', {}, h('summary', {}, 'โฟลเดอร์หลักฐานทั้งหมดของตัวชี้วัดนี้'), folderList(x.id))),
     rub.ev.map(evCard),
     h('div', { class: 'card item' },
       h('h3', {}, icon('edit'), 'ประเมินระดับคุณภาพ ' + x.id),
