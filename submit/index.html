@@ -26,6 +26,7 @@ header.top a.home{margin-left:auto;flex-shrink:0;background:#fff;color:var(--nav
 .mw>div{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .mw .when{font-weight:600}
 .mw small{color:var(--muted)}
+.who2{margin:6px 0;font-weight:600;font-size:14px}
 h2.sec{font:600 19px/1.4 "Noto Serif Thai",serif;color:var(--navy);margin:24px 0 12px}
 button{font:inherit;font-weight:500;margin-top:10px;padding:7px 16px;border:1px solid var(--navy);border-radius:10px;background:linear-gradient(180deg,var(--blue),var(--navy));color:#fff;cursor:pointer}
 button:hover{filter:brightness(1.1)}
@@ -373,6 +374,12 @@ function itemCard(parent, ind, item, canSend) {
   var own = el(c, 'div', 'own', 'ผู้รับผิดชอบ:');
   item.owners.forEach(function (n) { el(own, 'span', '', n); });
   if (!item.owners.length) el(own, 'span', 'none', 'ยังไม่มอบหมาย');
+  // Shared items: who of the owners has handed something in.
+  if (item.owners.length > 1) {
+    var has = function (n) { return (item.history || []).some(function (r) { return r.name === n; }); };
+    var yes = item.owners.filter(has), no = item.owners.filter(function (n) { return !has(n); });
+    el(c, 'div', 'who2', 'ส่งแล้ว: ' + (yes.join(', ') || '-') + ' · ยังไม่ส่ง: ' + (no.join(', ') || '-'));
+  }
   var r = item.review;
   if (r) {
     var box = el(c, 'div', 'rv' + (s[1] === 'redo' ? ' redo' : ''));
