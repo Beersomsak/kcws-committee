@@ -45,6 +45,7 @@ a{color:var(--navy);display:block;margin-top:8px;padding-left:12px;border-left:2
 a:hover{text-decoration:underline}
 .res{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 12px}
 .res .rt{flex:0 0 100%;font-weight:700;color:var(--navy-d);margin:0}
+.rt.ev{font-weight:700;color:var(--navy-d);margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .res .rs{flex:0 0 100%;white-space:pre-wrap;line-height:1.7;padding:10px 14px;border-left:4px solid var(--gold-b);background:#f6f8fd;border-radius:8px}
 .res .rp{margin:0;flex:0 0 calc(50% - 5px);max-width:calc(50% - 5px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .res .rp a{display:block}
@@ -176,25 +177,30 @@ function links(parent, list) {
     a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   });
 }
-// Infographics the school uploaded for this indicator: a summary to read before opening the evidence.
+// Up to three sections the school filled in for this indicator (text and infographics), then the evidence list.
+// Returns the number the evidence heading gets. Text goes in with textContent only.
 function results(parent, x) {
-  var list = (x.results || []).filter(function (r) { return /^[\w-]{5,100}$/.test(r.file); });
-  if (!x.summary && !list.length) return;
-  var box = el(parent, 'div', 'res');
-  el(box, 'div', 'rt', 'ผลลัพธ์');
-  if (x.summary) el(box, 'div', 'rs', x.summary);
-  list.forEach(function (r) {
-    var fig = el(box, 'figure', 'rp');
-    var a = el(fig, 'a');
-    a.href = 'https://drive.google.com/file/d/' + r.file + '/view';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    var img = el(a, 'img');
-    img.alt = r.caption || 'ผลลัพธ์';
-    img.loading = 'lazy';
-    img.src = 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w900';
-    if (r.caption) el(fig, 'figcaption', '', r.caption);
+  var no = 0;
+  (x.sections || []).forEach(function (sec) {
+    var list = (sec.results || []).filter(function (r) { return /^[\w-]{5,100}$/.test(r.file); });
+    if (!sec.text && !list.length) return;
+    var box = el(parent, 'div', 'res');
+    el(box, 'div', 'rt', (++no) + '. ' + sec.title);
+    if (sec.text) el(box, 'div', 'rs', sec.text);
+    list.forEach(function (r) {
+      var fig = el(box, 'figure', 'rp');
+      var a = el(fig, 'a');
+      a.href = 'https://drive.google.com/file/d/' + r.file + '/view';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      var img = el(a, 'img');
+      img.alt = r.caption || sec.title;
+      img.loading = 'lazy';
+      img.src = 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w900';
+      if (r.caption) el(fig, 'figcaption', '', r.caption);
+    });
   });
+  el(parent, 'div', 'rt ev', (no + 1) + '. หลักฐานประกอบการประเมิน');
 }
 
 function items(parent, list) {

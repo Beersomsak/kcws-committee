@@ -187,6 +187,7 @@
   .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
 .ev-who{margin:8px 0;font-weight:600}
 .ev-sent{padding:8px 12px;margin:0 0 6px;border:1px solid #dbe4f3;border-radius:10px;overflow-wrap:anywhere}
+.ressec{display:grid;gap:8px;padding:12px 0 14px;margin-top:10px;border-top:1px solid #dbe4f3}
 .resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:10px 0}
 .resbtns{display:flex;gap:6px;flex-wrap:wrap}
 .respic{display:grid;gap:6px;align-content:start}
@@ -1740,33 +1741,57 @@ views.eval = function () {
   return out;
 };
 
-// Result images (infographics) and a summary text shown to the evaluators above each indicator's evidence.
-// Admin only. The server makes the image files readable by anyone with the link, so they must hold no
-// personal student data. Order = order in data.results; the server keeps the same order in the Sheet.
-var resultBusy = false, summaryDrafts = {}, captionDrafts = {};
-function resultsOf(id) { return (data.results || []).filter(function (r) { return r.indicator === id; }); }
-function summaryRow(id) { return (data.summaries || []).filter(function (r) { return r.id === id; })[0] || null; }
+// Three result sections per indicator, each with a heading, a text and infographic images, shown to the
+// evaluators above the evidence list (the 4th part). Admin only. The server makes the image files readable by
+// anyone with the link, so they must hold no personal student data. Image order = order in data.results.
+var resultBusy = false, resultDrafts = {}, captionDrafts = {};
+var SECTION_LABEL = { '1': 'ส่วนที่ 1', '2': 'ส่วนที่ 2', '3': 'ส่วนที่ 3' };
+// Same defaults as sectionTitle_ in committee/Code.gs.
+function sectionTitle(id, n) {
+  if (id === '1.1') {
+    return { '1': 'ผลลัพธ์การพัฒนาสมรรถนะผู้เรียน (เปรียบเทียบ 3 ปี)',
+      '2': 'กิจกรรมเด่นในการส่งเสริมและพัฒนาสมรรถนะผู้เรียน ผ่านโครงการตามกระบวนการ PDCA',
+      '3': 'แบบอย่างที่ดี (Best Practice)' }[n];
+  }
+  return { '1': 'ผลลัพธ์', '2': 'กิจกรรมเด่น (กระบวนการ PDCA)', '3': 'แบบอย่างที่ดี (Best Practice)' }[n];
+}
+function summaryKey(id, n) { return n === '1' ? id : id + '#' + n; }
+function resultsOf(id, n) {
+  return (data.results || []).filter(function (r) { return r.indicator === id && (r.section || '1') === n; });
+}
+function summaryRow(id, n) { return (data.summaries || []).filter(function (r) { return r.id === summaryKey(id, n); })[0] || null; }
 
 function resultBox(id) {
-  var list = resultsOf(id);
+  return h('div', { class: 'card item no-print' },
+    h('h3', {}, icon('star'), 'ผลลัพธ์ที่แสดงให้กรรมการ ' + id),
+    h('div', { class: 'muted' }, 'กรอกได้ 3 ส่วน แต่ละส่วนมีหัวข้อ ข้อความ และรูปประกอบ ส่วนที่ว่างจะไม่แสดง ' +
+      'ส่วนที่ 4 หลักฐานประกอบการประเมิน คือรายการด้านล่างของหน้านี้ ผู้ที่มีลิงก์รูปเปิดดูได้โดยไม่ต้องล็อกอิน ' +
+      'ห้ามมีข้อมูลรายบุคคลของนักเรียนในข้อความและในรูป'),
+    ['1', '2', '3'].map(function (n) { return resultSection(id, n); }));
+}
+
+function resultSection(id, n) {
+  var list = resultsOf(id, n);
+  var key = summaryKey(id, n);
+  var def = sectionTitle(id, n);
   var file = h('input', { type: 'file', multiple: 'multiple', accept: '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp', disabled: resultBusy });
   function fail(e) {
     resultBusy = false; render();
     toast('อัปโหลดไม่สำเร็จ: ' + String(e && e.message || e).replace(/^Error:\s*/, ''), false);
   }
-  function upload(files, n) {
-    if (n >= files.length) { resultBusy = false; toast('เพิ่มรูปผลลัพธ์แล้ว ' + files.length + ' รูป', true); return render(); }
-    var f = files[n], reader = new FileReader();
+  function upload(files, i) {
+    if (i >= files.length) { resultBusy = false; toast('เพิ่มรูปแล้ว ' + files.length + ' รูป', true); return render(); }
+    var f = files[i], reader = new FileReader();
     reader.onerror = function () { fail('อ่านไฟล์ไม่ได้'); };
     reader.onload = function () {
       google.script.run
         .withSuccessHandler(function (row) {
           data.results = (data.results || []).concat([row]);
-          addLog('เพิ่มรูปผลลัพธ์', 'results', row.id, '', 'indicator=' + id);
-          upload(files, n + 1);
+          addLog('เพิ่มรูปผลลัพธ์', 'results', row.id, '', 'indicator=' + id + ' ส่วน ' + n);
+          upload(files, i + 1);
         })
         .withFailureHandler(fail)
-        .saveResult({ indicator: id, name: f.name }, String(reader.result).split(',')[1] || '');
+        .saveResult({ indicator: id, name: f.name, section: n }, String(reader.result).split(',')[1] || '');
     };
     reader.readAsDataURL(f);
   }
@@ -1781,25 +1806,30 @@ function resultBox(id) {
     upload(files, 0);
   };
 
-  var saved = summaryRow(id);
-  var sum = h('textarea', { rows: '5', maxlength: '3000', placeholder: 'พิมพ์ข้อความสรุปใจความของตัวชี้วัดนี้ให้กรรมการอ่าน', 'aria-label': 'ข้อความสรุปผลลัพธ์ ' + id });
-  sum.value = id in summaryDrafts ? summaryDrafts[id] : (saved ? saved.text : '');
+  var saved = summaryRow(id, n);
+  var base = { title: saved ? saved.title || '' : '', text: saved ? saved.text : '' };
+  var draft = resultDrafts[key] || base;
+  var head = h('input', { type: 'text', maxlength: '120', placeholder: def, 'aria-label': 'หัวข้อส่วนที่ ' + n + ' ตัวชี้วัด ' + id });
+  head.value = draft.title;
+  var sum = h('textarea', { rows: '5', maxlength: '3000', placeholder: 'พิมพ์ข้อความของหัวข้อนี้ให้กรรมการอ่าน', 'aria-label': 'ข้อความส่วนที่ ' + n + ' ตัวชี้วัด ' + id });
+  sum.value = draft.text;
   var sumBtn = h('button', { class: 'btn gold', disabled: true, onclick: function () {
     sumBtn.disabled = true;
-    call('saveSummary', [id, sum.value], function (row) {
-      data.summaries = (data.summaries || []).filter(function (r) { return r.id !== id; });
-      if (row.text) data.summaries.push(row);
-      delete summaryDrafts[id];
-      addLog('บันทึกข้อความสรุปผลลัพธ์', 'summaries', id, 'text', row.text);
-      toast(row.text ? 'บันทึกข้อความสรุปแล้ว' : 'ลบข้อความสรุปแล้ว', true); render();
+    call('saveSummary', [id, sum.value, n, head.value], function (row) {
+      data.summaries = (data.summaries || []).filter(function (r) { return r.id !== key; });
+      if (row.text || row.title) data.summaries.push(row);
+      delete resultDrafts[key];
+      addLog('บันทึกข้อความผลลัพธ์', 'summaries', key, 'text', row.text);
+      toast(row.text || row.title ? 'บันทึกส่วนที่ ' + n + ' แล้ว' : 'ล้างส่วนที่ ' + n + ' แล้ว', true); render();
     });
-  } }, 'บันทึกข้อความสรุป');
-  function sumDirty() { return sum.value.trim() !== (saved ? saved.text : ''); }
-  sum.oninput = function () { summaryDrafts[id] = sum.value; sumBtn.disabled = !sumDirty(); };
-  sumBtn.disabled = !(id in summaryDrafts) || !sumDirty();
+  } }, 'บันทึกหัวข้อและข้อความ');
+  function dirty() { return head.value.trim() !== base.title || sum.value.trim() !== base.text; }
+  function edited() { resultDrafts[key] = { title: head.value, text: sum.value }; sumBtn.disabled = !dirty(); }
+  head.oninput = edited; sum.oninput = edited;
+  sumBtn.disabled = !(key in resultDrafts) || !dirty();
 
-  var pics = list.map(function (r, n) {
-    var cap = h('input', { type: 'text', maxlength: '200', placeholder: 'ชื่อกำกับใต้รูป', 'aria-label': 'ชื่อรูปที่ ' + (n + 1) });
+  var pics = list.map(function (r, i) {
+    var cap = h('input', { type: 'text', maxlength: '200', placeholder: 'ชื่อกำกับใต้รูป', 'aria-label': 'ชื่อรูปที่ ' + (i + 1) });
     cap.value = r.id in captionDrafts ? captionDrafts[r.id] : (r.caption || '');
     var capBtn = h('button', { class: 'btn', disabled: true, onclick: function () {
       capBtn.disabled = true;
@@ -1816,7 +1846,7 @@ function resultBox(id) {
         if (done) {
           var at = data.results.map(function (o) { return o.id; });
           var same = list.map(function (o) { return at.indexOf(o.id); });
-          var i = n, j = dir === 'up' ? n - 1 : n + 1;
+          var j = dir === 'up' ? i - 1 : i + 1;
           var tmp = data.results[same[i]];
           data.results[same[i]] = data.results[same[j]];
           data.results[same[j]] = tmp;
@@ -1826,30 +1856,29 @@ function resultBox(id) {
     }
     return h('div', { class: 'respic' },
       h('a', { href: 'https://drive.google.com/file/d/' + r.file + '/view', target: '_blank', rel: 'noopener' },
-        h('img', { alt: 'ผลลัพธ์ ' + id + ' รูปที่ ' + (n + 1), loading: 'lazy', src: 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w600' })),
-      h('div', { class: 'muted' }, 'รูปที่ ' + (n + 1) + ' · ' + thaiTime(r.at)),
+        h('img', { alt: 'ผลลัพธ์ ' + id + ' ส่วน ' + n + ' รูปที่ ' + (i + 1), loading: 'lazy', src: 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w600' })),
+      h('div', { class: 'muted' }, 'รูปที่ ' + (i + 1) + ' · ' + thaiTime(r.at)),
       cap, capBtn,
       h('div', { class: 'resbtns' },
-        h('button', { class: 'btn', disabled: n === 0, title: 'เลื่อนไปก่อนหน้า', onclick: function () { move('up'); } }, '← ก่อน'),
-        h('button', { class: 'btn', disabled: n === list.length - 1, title: 'เลื่อนไปถัดไป', onclick: function () { move('down'); } }, 'หลัง →'),
+        h('button', { class: 'btn', disabled: i === 0, title: 'เลื่อนไปก่อนหน้า', onclick: function () { move('up'); } }, '← ก่อน'),
+        h('button', { class: 'btn', disabled: i === list.length - 1, title: 'เลื่อนไปถัดไป', onclick: function () { move('down'); } }, 'หลัง →'),
         h('button', { class: 'btn', onclick: function () {
-          pop.ask('ลบรูปที่ ' + (n + 1) + ' ออกจากหน้ากรรมการ?\nรูปจะถูกย้ายไปถังขยะใน Drive', function () {
+          pop.ask('ลบรูปที่ ' + (i + 1) + ' ออกจากหน้ากรรมการ?\nรูปจะถูกย้ายไปถังขยะใน Drive', function () {
             call('deleteResult', [r.id], function () {
               data.results = data.results.filter(function (o) { return o.id !== r.id; });
               delete captionDrafts[r.id];
-              addLog('ลบรูปผลลัพธ์', 'results', r.id, '', 'indicator=' + id);
+              addLog('ลบรูปผลลัพธ์', 'results', r.id, '', 'indicator=' + id + ' ส่วน ' + n);
               toast('ลบรูปแล้ว', true); render();
             });
           }, 'ลบรูป');
         } }, 'ลบรูป')));
   });
-  return h('div', { class: 'card item no-print' },
-    h('h3', {}, icon('star'), 'ผลลัพธ์ ' + id + ' (สรุปสำหรับกรรมการ)'),
-    h('div', { class: 'muted' }, 'ข้อความสรุปและรูปอินโฟกราฟิกของตัวชี้วัดนี้ แสดงให้กรรมการเห็นก่อนรายการหลักฐาน ' +
-      'ผู้ที่มีลิงก์รูปเปิดดูได้โดยไม่ต้องล็อกอิน ห้ามมีข้อมูลรายบุคคลของนักเรียนในข้อความและในรูป'),
-    h('label', { class: 'f' }, 'ข้อความสรุปใจความตัวชี้วัด', sum),
+  return h('div', { class: 'ressec' },
+    h('b', {}, SECTION_LABEL[n] + ' ' + (head.value.trim() || def)),
+    h('label', { class: 'f' }, 'หัวข้อ (เว้นว่าง = ใช้หัวข้อตั้งต้น)', head),
+    h('label', { class: 'f' }, 'ข้อความ', sum),
     h('div', {}, sumBtn, saved && saved.at ? h('span', { class: 'muted' }, ' บันทึกล่าสุด ' + thaiTime(saved.at)) : null),
-    h('b', {}, 'รูปอินโฟกราฟิก (' + list.length + ' รูป ไม่จำกัดจำนวน)'),
+    h('div', {}, 'รูปประกอบ (' + list.length + ' รูป ไม่จำกัดจำนวน)'),
     pics.length ? h('div', { class: 'resgrid' }, pics) : h('div', { class: 'muted' }, 'ยังไม่มีรูป'),
     h('label', { class: 'f' }, resultBusy ? 'กำลังอัปโหลด…' : 'เพิ่มรูป (PNG, JPG, WEBP ไม่เกิน 5 MB เลือกได้หลายรูปพร้อมกัน)', file));
 }
