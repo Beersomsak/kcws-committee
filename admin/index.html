@@ -187,7 +187,8 @@
   .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
 .ev-who{margin:8px 0;font-weight:600}
 .ev-sent{padding:8px 12px;margin:0 0 6px;border:1px solid #dbe4f3;border-radius:10px;overflow-wrap:anywhere}
-.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:10px 0}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:10px 0}
+.resbtns{display:flex;gap:6px;flex-wrap:wrap}
 .respic{display:grid;gap:6px;align-content:start}
 .respic img{display:block;width:100%;height:auto;border:1px solid #d5ddec;border-radius:10px;background:#f4f6fb}
 .ev-saved{margin:8px 0;padding:6px 12px;border-radius:10px;background:#dff3e8;color:#1f7a4d;font-weight:600}
@@ -1674,59 +1675,117 @@ views.eval = function () {
   return out;
 };
 
-// Result images (infographics) shown to the evaluators above each indicator's evidence. Admin only.
-// The server makes these files readable by anyone with the link, so they must hold no personal student data.
-var RESULT_MAX = 5, resultBusy = false;
+// Result images (infographics) and a summary text shown to the evaluators above each indicator's evidence.
+// Admin only. The server makes the image files readable by anyone with the link, so they must hold no
+// personal student data. Order = order in data.results; the server keeps the same order in the Sheet.
+var resultBusy = false, summaryDrafts = {}, captionDrafts = {};
 function resultsOf(id) { return (data.results || []).filter(function (r) { return r.indicator === id; }); }
+function summaryRow(id) { return (data.summaries || []).filter(function (r) { return r.id === id; })[0] || null; }
 
 function resultBox(id) {
   var list = resultsOf(id);
-  var full = list.length >= RESULT_MAX;
-  var file = h('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp', disabled: full || resultBusy });
+  var file = h('input', { type: 'file', multiple: 'multiple', accept: '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp', disabled: resultBusy });
   function fail(e) {
     resultBusy = false; render();
     toast('อัปโหลดไม่สำเร็จ: ' + String(e && e.message || e).replace(/^Error:\s*/, ''), false);
   }
-  file.onchange = function () {
-    var f = file.files[0];
-    if (!f) return;
-    if (!/\.(png|jpe?g|webp)$/i.test(f.name)) return toast('รับเฉพาะรูป PNG, JPG, WEBP', false);
-    if (f.size > 5 * 1024 * 1024) return toast('รูปใหญ่เกิน 5 MB', false);
-    var reader = new FileReader();
-    resultBusy = true; render();
+  function upload(files, n) {
+    if (n >= files.length) { resultBusy = false; toast('เพิ่มรูปผลลัพธ์แล้ว ' + files.length + ' รูป', true); return render(); }
+    var f = files[n], reader = new FileReader();
     reader.onerror = function () { fail('อ่านไฟล์ไม่ได้'); };
     reader.onload = function () {
       google.script.run
         .withSuccessHandler(function (row) {
           data.results = (data.results || []).concat([row]);
           addLog('เพิ่มรูปผลลัพธ์', 'results', row.id, '', 'indicator=' + id);
-          resultBusy = false; toast('เพิ่มรูปผลลัพธ์แล้ว', true); render();
+          upload(files, n + 1);
         })
         .withFailureHandler(fail)
         .saveResult({ indicator: id, name: f.name }, String(reader.result).split(',')[1] || '');
     };
     reader.readAsDataURL(f);
+  }
+  file.onchange = function () {
+    var files = Array.prototype.slice.call(file.files);
+    if (!files.length) return;
+    for (var i = 0; i < files.length; i++) {
+      if (!/\.(png|jpe?g|webp)$/i.test(files[i].name)) return toast('รับเฉพาะรูป PNG, JPG, WEBP: ' + files[i].name, false);
+      if (files[i].size > 5 * 1024 * 1024) return toast('รูปใหญ่เกิน 5 MB: ' + files[i].name, false);
+    }
+    resultBusy = true; render();
+    upload(files, 0);
   };
+
+  var saved = summaryRow(id);
+  var sum = h('textarea', { rows: '5', maxlength: '3000', placeholder: 'พิมพ์ข้อความสรุปใจความของตัวชี้วัดนี้ให้กรรมการอ่าน', 'aria-label': 'ข้อความสรุปผลลัพธ์ ' + id });
+  sum.value = id in summaryDrafts ? summaryDrafts[id] : (saved ? saved.text : '');
+  var sumBtn = h('button', { class: 'btn gold', disabled: true, onclick: function () {
+    sumBtn.disabled = true;
+    call('saveSummary', [id, sum.value], function (row) {
+      data.summaries = (data.summaries || []).filter(function (r) { return r.id !== id; });
+      if (row.text) data.summaries.push(row);
+      delete summaryDrafts[id];
+      addLog('บันทึกข้อความสรุปผลลัพธ์', 'summaries', id, 'text', row.text);
+      toast(row.text ? 'บันทึกข้อความสรุปแล้ว' : 'ลบข้อความสรุปแล้ว', true); render();
+    });
+  } }, 'บันทึกข้อความสรุป');
+  function sumDirty() { return sum.value.trim() !== (saved ? saved.text : ''); }
+  sum.oninput = function () { summaryDrafts[id] = sum.value; sumBtn.disabled = !sumDirty(); };
+  sumBtn.disabled = !(id in summaryDrafts) || !sumDirty();
+
   var pics = list.map(function (r, n) {
+    var cap = h('input', { type: 'text', maxlength: '200', placeholder: 'ชื่อกำกับใต้รูป', 'aria-label': 'ชื่อรูปที่ ' + (n + 1) });
+    cap.value = r.id in captionDrafts ? captionDrafts[r.id] : (r.caption || '');
+    var capBtn = h('button', { class: 'btn', disabled: true, onclick: function () {
+      capBtn.disabled = true;
+      call('captionResult', [r.id, cap.value], function (text) {
+        r.caption = text; delete captionDrafts[r.id];
+        addLog('ตั้งชื่อรูปผลลัพธ์', 'results', r.id, 'caption', text);
+        toast('บันทึกชื่อรูปแล้ว', true); render();
+      });
+    } }, 'บันทึกชื่อ');
+    cap.oninput = function () { captionDrafts[r.id] = cap.value; capBtn.disabled = cap.value.trim() === (r.caption || ''); };
+    capBtn.disabled = !(r.id in captionDrafts) || cap.value.trim() === (r.caption || '');
+    function move(dir) {
+      call('moveResult', [r.id, dir], function (done) {
+        if (done) {
+          var at = data.results.map(function (o) { return o.id; });
+          var same = list.map(function (o) { return at.indexOf(o.id); });
+          var i = n, j = dir === 'up' ? n - 1 : n + 1;
+          var tmp = data.results[same[i]];
+          data.results[same[i]] = data.results[same[j]];
+          data.results[same[j]] = tmp;
+        }
+        render();
+      });
+    }
     return h('div', { class: 'respic' },
       h('a', { href: 'https://drive.google.com/file/d/' + r.file + '/view', target: '_blank', rel: 'noopener' },
         h('img', { alt: 'ผลลัพธ์ ' + id + ' รูปที่ ' + (n + 1), loading: 'lazy', src: 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w600' })),
       h('div', { class: 'muted' }, 'รูปที่ ' + (n + 1) + ' · ' + thaiTime(r.at)),
-      h('button', { class: 'btn', onclick: function () {
-        if (!confirm('ลบรูปที่ ' + (n + 1) + ' ออกจากหน้ากรรมการ? รูปจะถูกย้ายไปถังขยะใน Drive')) return;
-        call('deleteResult', [r.id], function () {
-          data.results = data.results.filter(function (o) { return o.id !== r.id; });
-          addLog('ลบรูปผลลัพธ์', 'results', r.id, '', 'indicator=' + id);
-          toast('ลบรูปแล้ว', true); render();
-        });
-      } }, 'ลบรูป'));
+      cap, capBtn,
+      h('div', { class: 'resbtns' },
+        h('button', { class: 'btn', disabled: n === 0, title: 'เลื่อนไปก่อนหน้า', onclick: function () { move('up'); } }, '← ก่อน'),
+        h('button', { class: 'btn', disabled: n === list.length - 1, title: 'เลื่อนไปถัดไป', onclick: function () { move('down'); } }, 'หลัง →'),
+        h('button', { class: 'btn', onclick: function () {
+          if (!confirm('ลบรูปที่ ' + (n + 1) + ' ออกจากหน้ากรรมการ? รูปจะถูกย้ายไปถังขยะใน Drive')) return;
+          call('deleteResult', [r.id], function () {
+            data.results = data.results.filter(function (o) { return o.id !== r.id; });
+            delete captionDrafts[r.id];
+            addLog('ลบรูปผลลัพธ์', 'results', r.id, '', 'indicator=' + id);
+            toast('ลบรูปแล้ว', true); render();
+          });
+        } }, 'ลบรูป')));
   });
   return h('div', { class: 'card item no-print' },
-    h('h3', {}, icon('star'), 'ผลลัพธ์ ' + id + ' (อินโฟกราฟิกสำหรับกรรมการ)'),
-    h('div', { class: 'muted' }, 'รูปสรุปผลของตัวชี้วัดนี้ แสดงให้กรรมการเห็นก่อนรายการหลักฐาน อัปโหลดได้สูงสุด ' + RESULT_MAX + ' รูป (PNG, JPG, WEBP ไม่เกิน 5 MB) ' +
-      'ผู้ที่มีลิงก์รูปเปิดดูได้โดยไม่ต้องล็อกอิน ห้ามมีข้อมูลรายบุคคลของนักเรียนในรูป'),
+    h('h3', {}, icon('star'), 'ผลลัพธ์ ' + id + ' (สรุปสำหรับกรรมการ)'),
+    h('div', { class: 'muted' }, 'ข้อความสรุปและรูปอินโฟกราฟิกของตัวชี้วัดนี้ แสดงให้กรรมการเห็นก่อนรายการหลักฐาน ' +
+      'ผู้ที่มีลิงก์รูปเปิดดูได้โดยไม่ต้องล็อกอิน ห้ามมีข้อมูลรายบุคคลของนักเรียนในข้อความและในรูป'),
+    h('label', { class: 'f' }, 'ข้อความสรุปใจความตัวชี้วัด', sum),
+    h('div', {}, sumBtn, saved && saved.at ? h('span', { class: 'muted' }, ' บันทึกล่าสุด ' + thaiTime(saved.at)) : null),
+    h('b', {}, 'รูปอินโฟกราฟิก (' + list.length + ' รูป ไม่จำกัดจำนวน)'),
     pics.length ? h('div', { class: 'resgrid' }, pics) : h('div', { class: 'muted' }, 'ยังไม่มีรูป'),
-    h('label', { class: 'f' }, full ? 'ครบ ' + RESULT_MAX + ' รูปแล้ว ลบรูปเก่าก่อนจึงเพิ่มได้' : (resultBusy ? 'กำลังอัปโหลด…' : 'เพิ่มรูป (' + list.length + '/' + RESULT_MAX + ')'), file));
+    h('label', { class: 'f' }, resultBusy ? 'กำลังอัปโหลด…' : 'เพิ่มรูป (PNG, JPG, WEBP ไม่เกิน 5 MB เลือกได้หลายรูปพร้อมกัน)', file));
 }
 
 // Phase 3: upload, calendar, announcements, school info.
