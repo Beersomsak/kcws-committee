@@ -43,6 +43,10 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 .who label{display:block;font-weight:600;color:var(--navy-d)}
 a{color:var(--navy);display:block;margin-top:8px;padding-left:12px;border-left:2px solid var(--gold-b);overflow-wrap:anywhere;text-decoration:none}
 a:hover{text-decoration:underline}
+.res{margin:2px 0 12px}
+.res .rt{font-weight:700;color:var(--navy-d);margin:0 0 6px}
+.res .rp{display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.res img{display:block;width:100%;height:auto}
 .f{margin-top:10px}
 .f a{display:inline-block;margin:0;padding:6px 16px;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(180deg,var(--gold-b),var(--gold));color:var(--navy-d);font-weight:600}
 .s{color:var(--muted);font-size:13.5px;margin-top:10px}
@@ -95,6 +99,24 @@ function links(parent, list) {
     a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   });
 }
+// Infographics the school uploaded for this indicator: a summary to read before opening the evidence.
+function results(parent, ids) {
+  if (!ids || !ids.length) return;
+  var box = el(parent, 'div', 'res');
+  el(box, 'div', 'rt', 'ผลลัพธ์');
+  ids.forEach(function (id) {
+    if (!/^[\w-]{5,100}$/.test(id)) return;
+    var a = el(box, 'a', 'rp');
+    a.href = 'https://drive.google.com/file/d/' + id + '/view';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    var img = el(a, 'img');
+    img.alt = 'ผลลัพธ์';
+    img.loading = 'lazy';
+    img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1600';
+  });
+}
+
 function items(parent, list) {
   if (!list || !list.length) return;
   var ready = list.filter(function (i) { return i.urls.length || (i.files || []).length; }).length;
@@ -209,6 +231,7 @@ function render(d, key) {
       el(head, 'span', 't', x.name);
       if (x.level) el(head, 'span', 'l', 'ประเมินตนเอง ระดับ ' + x.level);
       var c = el(card, 'div', 'body');
+      results(c, x.results);
       if (x.folder) links(el(c, 'div', 'f'), [{ text: 'เปิดโฟลเดอร์หลักฐาน ' + x.id + ' ทั้งหมด', url: x.folder }]);
       items(c, x.items);
       links(c, x.links);

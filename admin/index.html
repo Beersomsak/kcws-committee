@@ -187,6 +187,9 @@
   .ev-result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f9ff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); font-size: 14.5px; max-height: 260px; overflow-y: auto; }
 .ev-who{margin:8px 0;font-weight:600}
 .ev-sent{padding:8px 12px;margin:0 0 6px;border:1px solid #dbe4f3;border-radius:10px;overflow-wrap:anywhere}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:10px 0}
+.respic{display:grid;gap:6px;align-content:start}
+.respic img{display:block;width:100%;height:auto;border:1px solid #d5ddec;border-radius:10px;background:#f4f6fb}
 .ev-saved{margin:8px 0;padding:6px 12px;border-radius:10px;background:#dff3e8;color:#1f7a4d;font-weight:600}
   .ev-folder { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
   .ev-folder button { border: 0; background: none; cursor: pointer; color: var(--navy); padding: 4px 6px; }
@@ -1651,6 +1654,7 @@ views.eval = function () {
       h('h3', {}, icon('edit'), x.id + ' ' + x.name),
       h('div', { class: 'muted' }, 'หลักฐานที่ใช้ประกอบการประเมิน ' + items.length + ' ข้อ (สมศ. ' + extraFrom + ' · ตามคำสั่ง ' + (items.length - extraFrom) + ')'),
       h('details', {}, h('summary', {}, 'โฟลเดอร์หลักฐานทั้งหมดของตัวชี้วัดนี้'), folderList(x.id))),
+    isAdmin() && resultBox(x.id),
     items.slice(0, extraFrom).map(evCard),
     items.length > extraFrom && h('h2', {}, 'รายการเพิ่มเติมตามคำสั่ง'),
     items.slice(extraFrom).map(function (t, i) { return evCard(t, extraFrom + i); }),
@@ -1669,6 +1673,61 @@ views.eval = function () {
   mark();
   return out;
 };
+
+// Result images (infographics) shown to the evaluators above each indicator's evidence. Admin only.
+// The server makes these files readable by anyone with the link, so they must hold no personal student data.
+var RESULT_MAX = 5, resultBusy = false;
+function resultsOf(id) { return (data.results || []).filter(function (r) { return r.indicator === id; }); }
+
+function resultBox(id) {
+  var list = resultsOf(id);
+  var full = list.length >= RESULT_MAX;
+  var file = h('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp', disabled: full || resultBusy });
+  function fail(e) {
+    resultBusy = false; render();
+    toast('อัปโหลดไม่สำเร็จ: ' + String(e && e.message || e).replace(/^Error:\s*/, ''), false);
+  }
+  file.onchange = function () {
+    var f = file.files[0];
+    if (!f) return;
+    if (!/\.(png|jpe?g|webp)$/i.test(f.name)) return toast('รับเฉพาะรูป PNG, JPG, WEBP', false);
+    if (f.size > 5 * 1024 * 1024) return toast('รูปใหญ่เกิน 5 MB', false);
+    var reader = new FileReader();
+    resultBusy = true; render();
+    reader.onerror = function () { fail('อ่านไฟล์ไม่ได้'); };
+    reader.onload = function () {
+      google.script.run
+        .withSuccessHandler(function (row) {
+          data.results = (data.results || []).concat([row]);
+          addLog('เพิ่มรูปผลลัพธ์', 'results', row.id, '', 'indicator=' + id);
+          resultBusy = false; toast('เพิ่มรูปผลลัพธ์แล้ว', true); render();
+        })
+        .withFailureHandler(fail)
+        .saveResult({ indicator: id, name: f.name }, String(reader.result).split(',')[1] || '');
+    };
+    reader.readAsDataURL(f);
+  };
+  var pics = list.map(function (r, n) {
+    return h('div', { class: 'respic' },
+      h('a', { href: 'https://drive.google.com/file/d/' + r.file + '/view', target: '_blank', rel: 'noopener' },
+        h('img', { alt: 'ผลลัพธ์ ' + id + ' รูปที่ ' + (n + 1), loading: 'lazy', src: 'https://drive.google.com/thumbnail?id=' + r.file + '&sz=w600' })),
+      h('div', { class: 'muted' }, 'รูปที่ ' + (n + 1) + ' · ' + thaiTime(r.at)),
+      h('button', { class: 'btn', onclick: function () {
+        if (!confirm('ลบรูปที่ ' + (n + 1) + ' ออกจากหน้ากรรมการ? รูปจะถูกย้ายไปถังขยะใน Drive')) return;
+        call('deleteResult', [r.id], function () {
+          data.results = data.results.filter(function (o) { return o.id !== r.id; });
+          addLog('ลบรูปผลลัพธ์', 'results', r.id, '', 'indicator=' + id);
+          toast('ลบรูปแล้ว', true); render();
+        });
+      } }, 'ลบรูป'));
+  });
+  return h('div', { class: 'card item no-print' },
+    h('h3', {}, icon('star'), 'ผลลัพธ์ ' + id + ' (อินโฟกราฟิกสำหรับกรรมการ)'),
+    h('div', { class: 'muted' }, 'รูปสรุปผลของตัวชี้วัดนี้ แสดงให้กรรมการเห็นก่อนรายการหลักฐาน อัปโหลดได้สูงสุด ' + RESULT_MAX + ' รูป (PNG, JPG, WEBP ไม่เกิน 5 MB) ' +
+      'ผู้ที่มีลิงก์รูปเปิดดูได้โดยไม่ต้องล็อกอิน ห้ามมีข้อมูลรายบุคคลของนักเรียนในรูป'),
+    pics.length ? h('div', { class: 'resgrid' }, pics) : h('div', { class: 'muted' }, 'ยังไม่มีรูป'),
+    h('label', { class: 'f' }, full ? 'ครบ ' + RESULT_MAX + ' รูปแล้ว ลบรูปเก่าก่อนจึงเพิ่มได้' : (resultBusy ? 'กำลังอัปโหลด…' : 'เพิ่มรูป (' + list.length + '/' + RESULT_MAX + ')'), file));
+}
 
 // Phase 3: upload, calendar, announcements, school info.
 var uploadDraft = { indicator: '', year: '', title: '', file: null, busy: false };
