@@ -103,6 +103,7 @@ button.std small{opacity:.92;font-size:12.5px}
 .sum div{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;text-align:center;font-size:13px;color:var(--muted)}
 .sum b{display:block;font:600 24px/1.3 "Noto Serif Thai",serif;color:var(--navy)}
 .sum+.m{margin:0 4px 12px}
+.grp{margin:18px 4px 8px;font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--navy)}
 .pop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,22,59,.55)}
 .popcard{background:#fff;border-radius:18px;border-top:4px solid #c99a2e;width:100%;max-width:380px;padding:24px 22px 20px;text-align:center;box-shadow:0 20px 50px rgba(5,22,59,.35);display:grid;gap:14px;justify-items:center;animation:popin .16s ease-out}
 .popicon{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;line-height:1}
@@ -611,24 +612,42 @@ function showStandard(n) {
   list.forEach(function (ind) { group(box, ind, ind.items); });
 }
 
+// The send tab of the picked teacher: what still needs their work comes first, the rest is folded away.
+function todoOf(ind, item) {
+  var s = statusOf(ind, item)[1];
+  if (s === 'redo' || (ind.returned && s !== 'done' && s !== 'wait')) return 'redo';
+  return s ? 'rest' : 'new';
+}
 function showMine() {
   var box = pages.mine;
   box.textContent = '';
   open = null;
   if (!me) { el(box, 'div', 'c', 'เลือกชื่อของคุณด้านบน เพื่อดูข้อที่รับผิดชอบ'); return; }
-  var mine = 0, sent = 0, passed = 0;
-  var sum = el(box, 'div', 'sum');
-  el(box, 'div', 'm', 'กด ส่งงาน ที่ข้อที่ต้องการ ไฟล์จะเข้าโฟลเดอร์พักก่อน ผู้ดูแลระบบตรวจผ่านแล้วจึงขึ้นให้กรรมการเห็น');
+  var found = { redo: [], 'new': [], rest: [] }, n = { redo: 0, 'new': 0, rest: 0 };
   data.indicators.forEach(function (ind) {
-    var items = ind.items.filter(function (i) { return i.owners.indexOf(me) >= 0; });
-    items.forEach(function (i) { if (i.sent) sent++; if (statusOf(ind, i)[1] === 'done') passed++; });
-    if (items.length) { mine += items.length; group(box, ind, items, true); }
+    var mine = ind.items.filter(function (i) { return i.owners.indexOf(me) >= 0; });
+    Object.keys(found).forEach(function (k) {
+      var items = mine.filter(function (i) { return todoOf(ind, i) === k; });
+      if (items.length) { found[k].push([ind, items]); n[k] += items.length; }
+    });
   });
-  [[mine, 'ข้อที่รับผิดชอบ'], [sent, 'ส่งแล้ว'], [passed, 'ผ่านแล้ว']].forEach(function (x) {
+  var sum = el(box, 'div', 'sum');
+  [[n.redo, 'ต้องแก้'], [n['new'], 'ยังไม่ส่ง'], [n.rest, 'เสร็จ/รอตรวจ']].forEach(function (x) {
     var cell = el(sum, 'div', '', x[1]);
     cell.insertBefore(document.createElement('b'), cell.firstChild).textContent = String(x[0]);
   });
-  if (!mine) el(box, 'div', 'c', 'ยังไม่มีข้อที่มอบหมายให้คุณ แจ้งผู้ดูแลระบบให้มอบหมายก่อน จึงส่งงานได้');
+  if (!(n.redo + n['new'] + n.rest)) { el(box, 'div', 'c', 'ยังไม่มีข้อที่มอบหมายให้คุณ แจ้งผู้ดูแลระบบให้มอบหมายก่อน จึงส่งงานได้'); return; }
+  el(box, 'div', 'm', 'กด ส่งงาน ที่ข้อที่ต้องการ ไฟล์จะเข้าโฟลเดอร์พักก่อน ผู้ดูแลระบบตรวจผ่านแล้วจึงขึ้นให้กรรมการเห็น');
+  [['redo', 'ต้องแก้และส่งใหม่'], ['new', 'ยังไม่ส่ง']].forEach(function (x) {
+    if (!found[x[0]].length) return;
+    el(box, 'div', 'grp', x[1]);
+    found[x[0]].forEach(function (g) { group(box, g[0], g[1], true); });
+  });
+  if (!(n.redo + n['new'])) el(box, 'div', 'c ok', 'ส่งครบแล้ว ไม่มีงานค้าง');
+  if (!n.rest) return;
+  var more = el(box, 'details', 'more');
+  el(more, 'summary', '', 'ส่งแล้ว รอตรวจ / ผ่านแล้ว (' + n.rest + ')');
+  found.rest.forEach(function (g) { group(more, g[0], g[1], true); });
 }
 
 // Every page is built once and the menu only shows or hides it, so typing is never lost by switching.
