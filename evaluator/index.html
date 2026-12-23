@@ -88,6 +88,20 @@ summary{cursor:pointer;color:var(--navy);font-weight:600}
 @keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.popcard{animation:none}}
 @media print{.pop{display:none!important}}
+.wait{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
+.waitcard{background:#fff;border-radius:18px;border-top:4px solid #c99a2e;padding:24px 30px;min-width:240px;max-width:100%;text-align:center;display:grid;gap:6px;justify-items:center;font-size:17px;color:#0b2a66;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.waitcard small{color:#5d6b85;font-size:14px}
+.seal{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:4px}
+.seal img{width:62px;height:62px;object-fit:contain}
+.seal i{position:absolute;inset:0;border-radius:50%;border:5px solid #e6ecf7;border-top-color:#c99a2e;border-right-color:#c99a2e;animation:waitspin 1.4s linear infinite}
+.seal i::after{content:"";position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#f2c95c}
+.dots{display:flex;gap:6px;padding-top:6px}
+.dots em{width:7px;height:7px;border-radius:50%;background:#c99a2e;animation:waithop 1s infinite}
+.dots em:nth-child(2){animation-delay:.15s}
+.dots em:nth-child(3){animation-delay:.3s}
+@keyframes waitspin{to{transform:rotate(360deg)}}
+@keyframes waithop{0%,60%,100%{transform:none}30%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.seal i,.dots em{animation:none}}
 </style>
 </head>
 <body>
@@ -253,7 +267,7 @@ function suggestBox(parent, id, key) {
 }
 // The evaluator page is open: without a working key in the address, ask for the current one.
 function openUp(old) {
-  message('กำลังโหลด...');
+  loading();
   fetch(SUGGEST_API, { method: 'POST', body: JSON.stringify({ fn: 'evaluatorOpen', args: [] }) })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (r) {
@@ -262,6 +276,23 @@ function openUp(old) {
       location.hash = 'k=' + r.value.k;
     })
     .catch(function () { message('เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true); });
+}
+// The loading popup: school crest inside a turning gold ring. Put inside `main`, so clearing main removes it.
+function waitBox(parent) {
+  var card = el(el(parent, 'div', 'wait'), 'div', 'waitcard');
+  card.setAttribute('role', 'status');
+  var seal = el(card, 'span', 'seal');
+  var img = el(seal, 'img'); img.src = '../logo.webp'; img.alt = '';
+  el(seal, 'i');
+  el(card, 'b', '', 'กำลังโหลดข้อมูล');
+  el(card, 'small', '', 'รอสักครู่');
+  var dots = el(card, 'span', 'dots');
+  el(dots, 'em'); el(dots, 'em'); el(dots, 'em');
+}
+function loading() {
+  document.getElementById('app').className = 'app out';
+  main.textContent = '';
+  waitBox(main);
 }
 function message(text, retry) {
   document.getElementById('app').className = 'app out';
@@ -341,7 +372,7 @@ function load() {
   var mine = ++run;
   var key = new URLSearchParams(location.hash.slice(1)).get('k');
   if (!key) return openUp();
-  message('กำลังโหลด...');
+  loading();
   fetch(API + '?format=json&k=' + encodeURIComponent(key))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) {
