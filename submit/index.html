@@ -145,6 +145,9 @@ button.std small{opacity:.92;font-size:12.5px}
 @keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.popcard{animation:none}}
 @media print{.pop{display:none!important}}
+.out3{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:12px}.out3 button{margin:0}
+#sheet{display:none}
+@media print{body.sheet{background:#fff}body.sheet>*{display:none!important}body.sheet>#sheet{display:block!important}}
 .waitbox{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
 .waitcard{background:#fff;border-radius:18px;border-top:4px solid #c99a2e;padding:24px 30px;min-width:240px;max-width:100%;text-align:center;display:grid;gap:6px;justify-items:center;font-size:17px;color:#0b2a66;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .waitcard small{color:#5d6b85;font-size:14px}
@@ -709,6 +712,111 @@ function todoOf(ind, item) {
   if (s === 'redo' || (ind.returned && !s)) return 'redo';
   return s ? 'rest' : 'new';
 }
+// What the admin asked this teacher to improve: every item of theirs that has advice and has not passed.
+function adviceOf(indicators, name) {
+  var out = [];
+  indicators.forEach(function (ind) {
+    var items = [];
+    ind.items.forEach(function (i) {
+      var s = statusOf(ind, i), r = i.review || {};
+      if (i.owners.indexOf(name) < 0 || s[1] === 'done') return;
+      if (!ind.returned && !r.gap && !r.result && s[1] !== 'redo') return;
+      items.push({ text: i.text, status: s[0], gap: r.gap || '', result: r.result || '', at: r.at || '' });
+    });
+    if (items.length) out.push({ id: ind.id, name: ind.name, returned: ind.returned || '', items: items });
+  });
+  return out;
+}
+function adviceText(list, name) {
+  var lines = ['ข้อชี้แนะเพื่อปรับปรุงงาน', 'ครูผู้รับผิดชอบ: ' + name];
+  list.forEach(function (g) {
+    lines.push('', 'ตัวชี้วัด ' + g.id + ' ' + g.name);
+    if (g.returned) lines.push('ผู้ดูแลระบบส่งกลับให้แก้: ' + g.returned);
+    g.items.forEach(function (i, n) {
+      lines.push('', (n + 1) + ') ' + i.text, 'สถานะ: ' + i.status);
+      if (i.gap) lines.push('ข้อเสนอแนะ: ' + i.gap);
+      if (i.result) lines.push('ผลการตรวจหลักฐาน: ' + i.result);
+    });
+  });
+  return lines.join('\n');
+}
+// The same sheet is printed and saved as Word. Built from text nodes, so advice can never become markup.
+// Word does not hand the font down into table cells, so they are named too.
+var SHEET_CSS = '#sheet,#sheet th,#sheet td,#sheet p{font-family:"TH Sarabun New","TH SarabunPSK",Sarabun,sans-serif;font-size:16pt;line-height:1.25;color:#000}' +
+  '#sheet h1{font-size:20pt;text-align:center;margin:0 0 6pt}#sheet h2{font-size:17pt;margin:14pt 0 4pt;page-break-after:avoid}#sheet p{margin:0 0 4pt}' +
+  '#sheet table{width:100%;border-collapse:collapse}#sheet th,#sheet td{border:1px solid #000;padding:4pt 6pt;vertical-align:top;text-align:left;overflow-wrap:anywhere}' +
+  '#sheet th{background:#e9eef7}#sheet tr{page-break-inside:avoid}';
+function adviceSheet(list, name) {
+  var box = document.createElement('div');
+  box.id = 'sheet';
+  // Word ignores white-space:pre-line, so each line gets its own paragraph.
+  function lines(cell, label, text) {
+    if (!text) return;
+    if (label) el(el(cell, 'p'), 'b', '', label);
+    text.split(/\r?\n/).forEach(function (t) { if (t.trim()) el(cell, 'p', '', t); });
+  }
+  el(box, 'h1', '', 'ข้อชี้แนะเพื่อปรับปรุงงาน');
+  var now = new Date();
+  el(box, 'p', '', 'ครูผู้รับผิดชอบ: ' + name);
+  el(box, 'p', '', 'โรงเรียนกุดชุมวิทยาคม · ข้อมูล ณ วันที่ ' + now.getDate() + '/' + (now.getMonth() + 1) + '/' + (now.getFullYear() + 543));
+  list.forEach(function (g) {
+    el(box, 'h2', '', 'ตัวชี้วัด ' + g.id + ' ' + g.name);
+    lines(box, 'ผู้ดูแลระบบส่งกลับให้แก้', g.returned);
+    var table = el(box, 'table');
+    var head = el(el(table, 'thead'), 'tr'), body = el(table, 'tbody');
+    [['รายการหลักฐาน', '35%'], ['สถานะ', '17%'], ['ข้อชี้แนะ', '48%']].forEach(function (h) { el(head, 'th', '', h[0]).setAttribute('width', h[1]); });
+    g.items.forEach(function (i, n) {
+      var row = el(body, 'tr');
+      el(row, 'td', '', (n + 1) + ') ' + i.text);
+      el(row, 'td', '', i.status);
+      var cell = el(row, 'td');
+      lines(cell, 'ข้อเสนอแนะเพิ่มเติม', i.gap);
+      lines(cell, 'ผลการตรวจหลักฐาน', i.result);
+      if (!cell.firstChild) cell.textContent = g.returned ? 'ดูข้อความส่งกลับด้านบน' : '-';
+    });
+  });
+  return box;
+}
+function saveWord(list, name) {
+  // ponytail: an HTML file named .doc, which Word opens and edits; a real .docx would need a library.
+  var html = '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm}' +
+    SHEET_CSS + '</style></head><body>' + adviceSheet(list, name).outerHTML + '</body></html>';
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+  a.download = 'ข้อชี้แนะ-' + name.replace(/[\\\/:*?"<>|]/g, '_') + '.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+}
+function printSheet(list, name) {
+  var old = document.getElementById('sheet');
+  if (old) old.remove();
+  var box = adviceSheet(list, name);
+  var css = document.createElement('style');
+  css.textContent = SHEET_CSS;
+  box.insertBefore(css, box.firstChild);
+  document.body.appendChild(box);
+  document.body.classList.add('sheet');
+  window.print();
+}
+window.addEventListener('afterprint', function () { document.body.classList.remove('sheet'); });
+function exportPanel(parent) {
+  var list = adviceOf(data.indicators, me);
+  if (!list.length) return;
+  var name = me, total = list.reduce(function (n, g) { return n + g.items.length; }, 0);
+  var box = panel(parent, 'นำข้อชี้แนะออกไปปรับปรุง');
+  el(box, 'div', '', 'รวมข้อชี้แนะของคุณ ' + total + ' ข้อ เฉพาะข้อที่ยังไม่ผ่าน');
+  var row = el(box, 'div', 'out3');
+  function add(cls, label, run) {
+    var b = el(row, 'button', cls, label);
+    b.type = 'button'; b.onclick = run;
+  }
+  add('gold', 'ดาวน์โหลด Word', function () { saveWord(list, name); });
+  add('ghost', 'พิมพ์ / บันทึก PDF', function () { printSheet(list, name); });
+  add('ghost', 'คัดลอกข้อความ', function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(adviceText(list, name)) : Promise.reject())
+      .then(function () { pop.ok('คัดลอกแล้ว วางใน LINE หรือเอกสารได้'); }, function () { pop.bad('คัดลอกไม่ได้ ใช้ปุ่มดาวน์โหลด Word แทน'); });
+  });
+}
 function showMine() {
   var box = pages.mine;
   box.textContent = '';
@@ -729,6 +837,7 @@ function showMine() {
   });
   if (!(n.redo + n['new'] + n.rest)) { el(box, 'div', 'c', 'ยังไม่มีข้อที่มอบหมายให้คุณ แจ้งผู้ดูแลระบบให้มอบหมายก่อน จึงส่งงานได้'); return; }
   el(box, 'div', 'm', 'กด ส่งงาน ที่ข้อที่ต้องการ ไฟล์จะเข้าโฟลเดอร์พักก่อน ผู้ดูแลระบบตรวจผ่านแล้วจึงขึ้นให้กรรมการเห็น');
+  exportPanel(box);
   [['redo', 'ต้องแก้และส่งใหม่'], ['new', 'ยังไม่ส่ง']].forEach(function (x) {
     if (!found[x[0]].length) return;
     el(box, 'div', 'grp', x[1]);
