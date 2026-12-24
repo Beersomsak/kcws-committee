@@ -365,6 +365,8 @@ function render(d, key) {
     links(el(general, 'div', 'c'), d.general);
   }
   el(nav, 'div', 'lbl', 'อื่น ๆ');
+  var guide = el(nav, 'a', '', 'คู่มือการใช้งาน');
+  guide.href = '../guide/#evaluator'; guide.target = '_blank';
   var home = el(nav, 'a', '', 'หน้าแรก');
   home.href = '../';
   go(0);

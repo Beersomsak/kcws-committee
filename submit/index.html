@@ -145,6 +145,7 @@ button.std small{opacity:.92;font-size:12.5px}
 @keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.popcard{animation:none}}
 @media print{.pop{display:none!important}}
+.tip{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}.tip a{color:var(--navy);font-weight:600;white-space:nowrap}
 .out3{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:12px}.out3 button{margin:0}
 #sheet{display:none}
 @media print{body.sheet{background:#fff}body.sheet>*{display:none!important}body.sheet>#sheet{display:block!important}}
@@ -348,6 +349,8 @@ function askPassword(why) {
   var note = el(f, 'div', 'err', why || '');
   note.setAttribute('role', 'alert');
   var b = el(f, 'button', 'wide gold', 'เข้าสู่ระบบ');
+  var help = el(f, 'a', 'back', 'คู่มือการใช้งาน');
+  help.href = '../guide/#teacher';
   var back = el(f, 'a', 'back', '← กลับหน้าแรก');
   back.href = '../';
   f.onsubmit = function (e) {
@@ -473,6 +476,7 @@ var ICON = {
   folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
 };
 function icon(parent, name) {
   var span = document.createElement('span');
@@ -533,6 +537,11 @@ function drawNav() {
   item('s2', 'มาตรฐานที่ 2 การบริหาร', 'medal');
   item('s3', 'มาตรฐานที่ 3 การเรียนรู้', 'medal');
   el(nav, 'div', 'lbl', 'อื่น ๆ');
+  var guide = el(nav, 'a', '');
+  // A new tab, so what is typed here and the sign-in are kept.
+  guide.href = '../guide/#teacher'; guide.target = '_blank';
+  icon(guide, 'book');
+  guide.appendChild(document.createTextNode('คู่มือการใช้งาน'));
   var home = el(nav, 'a', '');
   home.href = '../';
   icon(home, 'back');
@@ -632,6 +641,10 @@ function showOverview() {
   var box = pages.all;
   box.textContent = '';
   var c = counts(data.indicators);
+  var tip = el(box, 'div', 'c tip');
+  el(tip, 'span', '', 'ใช้งานครั้งแรก อ่านวิธีส่งงานและความหมายของสถานะได้ในคู่มือ');
+  var how = el(tip, 'a', '', 'เปิดคู่มือการใช้งาน');
+  how.href = '../guide/#teacher'; how.target = '_blank';
   el(box, 'h2', 'sec', 'การส่งงานรายข้อ');
   kpi(box, [[c.total, 'ข้อหลักฐานทั้งหมด', 'list', 'c-blue'], [c.assigned, 'มอบหมายแล้ว', 'edit', 'c-purple'],
     [c.sent, 'ส่งแล้ว', 'folder', 'c-gold'], [c.passed, 'ผ่านแล้ว', 'check', 'c-green']]);

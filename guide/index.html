@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="คู่มือการใช้งาน ระบบเตรียมประเมิน สมศ. รอบ 5">
+<meta property="og:description" content="โรงเรียนกุดชุมวิทยาคม: วิธีเข้าใช้งานสำหรับครูผู้รับผิดชอบ กรรมการ และผู้ดูแลระบบ">
+<title>คู่มือการใช้งาน · เตรียมประเมิน สมศ. กุดชุมวิทยาคม</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same palette and shapes as the other pages. Labels in <b class="ui"> are the exact words on screen; a test checks them. */
+:root{--ink:#13233f;--muted:#5d6b85;--bg:#e9f0fb;--line:#dbe4f3;--navy:#123a7a;--navy-d:#071d4a;--blue:#1d5fd0;--gold:#c99a2e;--gold-b:#f2c95c;--gold-l:#f8ecc6;--ok:#1f7a4d;--ok-l:#dff3e8;--mid:#8a5a08;--mid-l:#fcefcf;--bad:#a32f2f;--bad-l:#fbe3e1;--shadow:0 6px 20px rgba(11,42,102,.10)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font:16.5px/1.7 Sarabun,"Leelawadee UI",sans-serif;color:var(--ink);background:linear-gradient(180deg,#dfeafb 0,var(--bg) 320px) fixed}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;gap:14px;align-items:center;padding:16px 20px;border-radius:18px;color:#fff;background:linear-gradient(105deg,var(--navy-d),var(--navy) 55%,var(--blue));border-bottom:3px solid var(--gold-b);box-shadow:var(--shadow)}
+header img{width:56px;height:56px;padding:4px;border-radius:50%;background:#fff;flex-shrink:0;object-fit:contain}
+h1{margin:0;font:600 21px/1.35 "Noto Serif Thai",serif}
+header small{display:block;color:#cfe0ff;font-size:13.5px}
+header a{margin-left:auto;flex-shrink:0;background:#fff;color:var(--navy);border-radius:999px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none}
+.jump{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0;background:var(--bg)}
+.jump a{padding:9px 6px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);font-weight:600;font-size:15px;line-height:1.35;text-align:center;text-decoration:none}
+.jump a:hover{border-color:var(--gold-b);background:#fffaf0}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+section{margin:6px 0 26px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:72px}
+section>h2{margin:0;padding:11px 20px;color:#fff;font:600 19px/1.45 "Noto Serif Thai",serif;background:linear-gradient(100deg,var(--navy-d),var(--navy));border-bottom:2px solid var(--gold-b)}
+.in{padding:16px 20px 20px}
+.in>p{margin:0 0 12px}
+h3{margin:24px 0 8px;font:600 17.5px/1.45 "Noto Serif Thai",serif;color:var(--navy)}
+.enter{display:block;margin:0 0 6px;padding:11px 16px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(180deg,var(--gold-b),var(--gold));color:var(--navy-d);font-weight:600;text-align:center;text-decoration:none}
+.need{color:var(--muted);font-size:15px}
+ol{margin:0;padding:0;list-style:none;counter-reset:s}
+ol>li{position:relative;padding:0 0 13px 44px;counter-increment:s}
+ol>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--gold-l);color:var(--navy-d);font:600 15.5px "Noto Serif Thai",serif}
+ol>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--line)}
+ul{margin:0;padding-left:22px}ul li{margin:4px 0}
+b.ui{font-weight:600;color:var(--navy)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:start}
+dd{margin:0}
+.tag{display:inline-block;border-radius:999px;padding:0 11px;font-size:14px;font-weight:500;white-space:nowrap;background:#e9eef7;color:#43506a}
+.tag.r{background:var(--bad-l);color:var(--bad)}.tag.w{background:var(--mid-l);color:var(--mid)}.tag.d{background:var(--ok-l);color:var(--ok)}
+.warn{margin-top:18px;padding:11px 16px;border-radius:12px;background:var(--bad-l);color:#7d2222}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{padding:10px 2px;cursor:pointer;font-weight:600;color:var(--navy-d)}
+details p{margin:0 0 12px;padding-left:18px}
+footer{text-align:center;color:var(--muted);font-size:14px}
+@media(max-width:520px){.wrap{padding:10px 10px 32px}header{padding:12px;gap:10px}header img{width:44px;height:44px}h1{font-size:17.5px}header small{display:none}.in{padding:14px 15px 18px}section>h2{padding:10px 15px}.jump a{font-size:14px}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:9px}}
+@media print{body{background:#fff}.jump,.enter,header a{display:none}section{box-shadow:none;overflow:visible}section>h2{color:var(--navy-d);background:none}header{color:var(--navy-d);background:none;box-shadow:none}header small{color:var(--muted)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="../logo.webp" alt="ตราโรงเรียนกุดชุมวิทยาคม"><div><h1>คู่มือการใช้งานระบบเตรียมประเมิน สมศ. รอบ 5</h1><small>โรงเรียนกุดชุมวิทยาคม</small></div><a href="../">หน้าแรก</a></header>
+<nav class="jump" aria-label="เลือกคู่มือ"><a href="#teacher">ครูผู้รับผิดชอบ</a><a href="#evaluator">กรรมการ</a><a href="#admin">ผู้ดูแลระบบ</a></nav>
+<main>
+
+<section id="teacher"><h2>ครูผู้รับผิดชอบ</h2><div class="in">
+<p>ดูข้อที่ได้รับมอบหมาย ส่งงาน และอ่านข้อชี้แนะจากผู้ดูแลระบบ</p>
+<a class="enter" href="../submit/">เข้าหน้าส่งงานครู</a>
+<p class="need">ใช้รหัสผ่านครู ขอได้จากผู้ดูแลระบบ ครูทุกคนใช้รหัสเดียวกัน</p>
+<h3>วิธีส่งงาน</h3>
+<ol>
+<li>ใส่รหัสผ่านครู แล้วกด <b class="ui">เข้าสู่ระบบ</b></li>
+<li>กดเมนู <b class="ui">ส่งงานครูผู้รับผิดชอบ</b></li>
+<li>พิมพ์ชื่อของคุณในช่อง <b class="ui">ชื่อของคุณ</b> แล้วเลือกจากรายการ ระบบจะแสดงเฉพาะข้อของคุณ</li>
+<li>กด <b class="ui">ส่งงาน</b> ที่ข้อที่ต้องการ พิมพ์รายละเอียด หรือแนบไฟล์ แล้วกด <b class="ui">ส่ง</b></li>
+<li>รอจนขึ้นว่า <b class="ui">ส่งแล้ว</b> จึงปิดหน้าได้</li>
+</ol>
+<h3>เมื่อต้องแก้งาน</h3>
+<ol>
+<li>ดูข้อในกลุ่ม <b class="ui">ต้องแก้และส่งใหม่</b> และอ่านข้อเสนอแนะใต้ข้อนั้น</li>
+<li>ถ้าต้องการเก็บไว้ทำงาน ใช้ส่วน <b class="ui">นำข้อชี้แนะออกไปปรับปรุง</b> เลือก <b class="ui">ดาวน์โหลด Word</b>, <b class="ui">พิมพ์ / บันทึก PDF</b> หรือ <b class="ui">คัดลอกข้อความ</b></li>
+<li>แก้เสร็จแล้วกด <b class="ui">ส่งแก้ไข</b> ที่ข้อเดิม</li>
+</ol>
+<h3>ความหมายของสถานะ</h3>
+<dl>
+<dt><span class="tag">ยังไม่ส่ง</span></dt><dd>ยังไม่มีงานในข้อนี้</dd>
+<dt><span class="tag w">รอตรวจ</span></dt><dd>ส่งแล้ว รอผู้ดูแลระบบตรวจ</dd>
+<dt><span class="tag r">ต้องแก้ไขและส่งใหม่</span></dt><dd>อ่านข้อเสนอแนะ แก้ แล้วส่งอีกครั้ง</dd>
+<dt><span class="tag d">ผ่านแล้ว</span></dt><dd>เสร็จแล้ว ไม่ต้องทำอะไรเพิ่ม</dd>
+</dl>
+<div class="warn"><b>ห้ามแนบข้อมูลรายบุคคลของนักเรียน</b> เช่น ชื่อ เลขประจำตัว หรือผลการเรียนรายคน</div>
+<h3>คำถามที่พบบ่อย</h3>
+<details><summary>แนบไฟล์อะไรได้บ้าง</summary><p>PDF, รูปภาพ (PNG, JPG), Word (.docx), Excel (.xlsx) และ PowerPoint (.pptx) เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 10 MB</p></details>
+<details><summary>ข้อเดียวกันมีครูหลายคน ต้องส่งทุกคนไหม</summary><p>ไม่ต้อง คนเดียวส่งถือว่าส่งทั้งข้อ</p></details>
+<details><summary>ส่งไฟล์ผิด ทำอย่างไร</summary><p>ส่งไฟล์ที่ถูกต้องในข้อเดิมอีกครั้ง แล้วแจ้งผู้ดูแลระบบ ครูลบไฟล์ที่ส่งแล้วเองไม่ได้</p></details>
+<details><summary>ไม่พบชื่อของฉัน หรือไม่มีข้อให้ส่ง</summary><p>แจ้งผู้ดูแลระบบให้เพิ่มชื่อ หรือมอบหมายข้อให้ก่อน</p></details>
+<details><summary>ใส่รหัสแล้วเข้าไม่ได้</summary><p>ถามรหัสล่าสุดจากผู้ดูแลระบบ ถ้าขึ้นว่าใส่ผิดหลายครั้ง ให้รอ 15 นาทีแล้วลองใหม่</p></details>
+<details><summary>เปิดจาก LINE แล้วดาวน์โหลดหรือพิมพ์ไม่ได้</summary><p>เปิดหน้านี้ด้วย Chrome หรือ Safari แทน</p></details>
+</div></section>
+
+<section id="evaluator"><h2>กรรมการ</h2><div class="in">
+<p>ดูหลักฐานทั้ง 16 ตัวชี้วัด และส่งข้อเสนอแนะถึงโรงเรียน</p>
+<a class="enter" href="../evaluator/">เข้าหน้ากรรมการ</a>
+<p class="need">ไม่ต้องใช้รหัสผ่าน เปิดครั้งแรกอาจใช้เวลาราว 10 วินาที</p>
+<h3>วิธีดูหลักฐาน</h3>
+<ol>
+<li>กดปุ่มด้านบน หรือกด <b class="ui">ผู้ประเมิน</b> ที่หน้าแรก</li>
+<li>เลือกมาตรฐานที่ 1, 2 หรือ 3 จากเมนู</li>
+<li>แต่ละตัวชี้วัดแสดงผลลัพธ์และกิจกรรมเด่น (ถ้าโรงเรียนใส่ไว้) ตามด้วย <b class="ui">หลักฐานประกอบการประเมิน</b></li>
+<li>กดชื่อข้อเพื่อเปิดเอกสารของข้อนั้น หรือกดปุ่มสีทองเพื่อเปิดโฟลเดอร์ทั้งหมดของตัวชี้วัด</li>
+</ol>
+<h3>วิธีส่งข้อเสนอแนะ</h3>
+<ol>
+<li>ใส่ชื่อในช่อง <b class="ui">ชื่อกรรมการ</b> ด้านบน ไม่บังคับ</li>
+<li>ใต้ตัวชี้วัด กด <b class="ui">เขียนข้อเสนอแนะ (ไม่บังคับ)</b> พิมพ์ข้อความ</li>
+<li>กด <b class="ui">ส่งข้อเสนอแนะ</b> ข้อความจะถึงผู้ดูแลระบบของโรงเรียน</li>
+</ol>
+<h3>คำถามที่พบบ่อย</h3>
+<details><summary>กดลิงก์แล้ว Google Drive ให้ขอสิทธิ์</summary><p>แจ้งโรงเรียนว่าเป็นตัวชี้วัดและข้อใด โรงเรียนจะเปิดสิทธิ์ให้</p></details>
+<details><summary>ขึ้นว่าปิดอยู่</summary><p>โรงเรียนปิดหน้ากรรมการไว้ แจ้งโรงเรียนให้เปิด</p></details>
+</div></section>
+
+<section id="admin"><h2>ผู้ดูแลระบบ</h2><div class="in">
+<p>มอบหมายงาน ตรวจงานครู ประเมินตนเอง และจัดการหน้ากรรมการ</p>
+<a class="enter" href="../admin/">เข้าหน้าผู้ดูแลระบบ</a>
+<p class="need">ใช้ชื่อผู้ใช้และรหัสผ่านของแต่ละคน</p>
+<h3>เตรียมระบบให้ครู</h3>
+<ol>
+<li>เมนู <b class="ui">ตั้งค่า</b> ใส่รายชื่อครู บรรทัดละ 1 ชื่อ แล้วกด <b class="ui">บันทึกรายชื่อ</b></li>
+<li>ในหน้าเดียวกัน ตั้งรหัสผ่านครู แล้วกด <b class="ui">บันทึกรหัส</b> เปลี่ยนรหัสเมื่อใด ครูทุกคนต้องใส่รหัสใหม่</li>
+<li>เมนู <b class="ui">มอบหมายรายข้อ</b> เลือกครูผู้รับผิดชอบของแต่ละข้อ ข้อหนึ่งมีได้หลายคน</li>
+</ol>
+<h3>ตรวจงานที่ครูส่ง</h3>
+<ol>
+<li>เมนู <b class="ui">ตรวจงาน</b> เปิดไฟล์ของครู และตรวจว่าไม่มีข้อมูลรายบุคคลของนักเรียน</li>
+<li>งานใช้ได้: เลือกโฟลเดอร์ปลายทาง แล้วกด <b class="ui">ผ่าน → ย้ายเข้าโฟลเดอร์หลักฐาน</b> กรรมการจะเห็นไฟล์นั้น</li>
+<li>งานต้องแก้: เปิดตัวชี้วัดในเมนูมาตรฐาน กด <b class="ui">ประเมิน</b> พิมพ์ <b class="ui">ข้อเสนอแนะเพิ่มเติม</b> ในข้อนั้น เลือกสถานะ <b class="ui">แก้ไขและส่งใหม่อีกครั้ง</b> แล้วกด <b class="ui">บันทึกข้อนี้</b> ครูจะเห็นทันทีที่เปิดหน้าใหม่</li>
+<li>ครูส่งแก้ไขแล้วและใช้ได้: กดผ่านไฟล์ตามขั้น 2 แล้วกลับไปเปลี่ยนสถานะข้อนั้นเป็น <b class="ui">ผ่าน</b> แล้วบันทึก</li>
+</ol>
+<p class="need">ถ้าต้องแก้ทั้งตัวชี้วัด ใช้ปุ่ม <b class="ui">ส่งกลับให้แก้</b> ในเมนูตรวจงาน พร้อมข้อความถึงครู</p>
+<h3>ข้อมูลที่กรรมการเห็น</h3>
+<ul>
+<li>ในหน้าประเมินของแต่ละตัวชี้วัด ส่วน <b class="ui">ผลลัพธ์ที่แสดงให้กรรมการ</b> ใส่ข้อความและรูปได้ 3 ส่วน ส่วนที่ว่างจะไม่แสดง</li>
+<li>เมนู <b class="ui">สำหรับคณะกรรมการ</b> คัดลอกลิงก์ เปิดหรือปิดหน้ากรรมการ ปิดเมื่อประเมินเสร็จ และอ่านข้อเสนอแนะที่กรรมการส่งมา</li>
+</ul>
+<div class="warn">หน้ากรรมการเปิดได้โดยไม่ใช้รหัส ข้อความและรูปที่ใส่ในส่วนนั้นจึงถือเป็นข้อมูลสาธารณะ</div>
+<h3>เมนูอื่น</h3>
+<ul>
+<li><b class="ui">รายงานผลการประเมิน</b> ดูผลรวม พิมพ์ ส่งออก Excel หรือคัดลอกส่ง LINE</li>
+<li><b class="ui">ปฏิทิน / แผนงาน</b> และ <b class="ui">ข่าวสาร / ประกาศ</b> แสดงในหน้าภาพรวมของครู</li>
+<li><b class="ui">Checklist งาน</b> ติดตามงานแยกตามฝ่าย</li>
+<li><b class="ui">บัญชีผู้ใช้ / รหัสผ่าน</b> สร้างบัญชี หรือตั้งรหัสใหม่ให้คนที่ลืม</li>
+<li><b class="ui">ประวัติการแก้ไข</b> ดูว่าใครแก้อะไร เมื่อใด</li>
+</ul>
+</div></section>
+
+</main>
+<footer>งานประกันคุณภาพการศึกษา โรงเรียนกุดชุมวิทยาคม</footer>
+</div>
+</body>
+</html>
