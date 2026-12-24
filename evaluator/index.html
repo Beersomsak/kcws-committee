@@ -88,7 +88,7 @@ summary{cursor:pointer;color:var(--navy);font-weight:600}
 @keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.popcard{animation:none}}
 @media print{.pop{display:none!important}}
-.wait{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
+.waitbox{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
 .waitcard{background:#fff;border-radius:18px;border-top:4px solid #c99a2e;padding:24px 30px;min-width:240px;max-width:100%;text-align:center;display:grid;gap:6px;justify-items:center;font-size:17px;color:#0b2a66;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .waitcard small{color:#5d6b85;font-size:14px}
 .seal{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:4px}
@@ -279,7 +279,7 @@ function openUp(old) {
 }
 // The loading popup: school crest inside a turning gold ring. Put inside `main`, so clearing main removes it.
 function waitBox(parent) {
-  var card = el(el(parent, 'div', 'wait'), 'div', 'waitcard');
+  var card = el(el(parent, 'div', 'waitbox'), 'div', 'waitcard');
   card.setAttribute('role', 'status');
   var seal = el(card, 'span', 'seal');
   var img = el(seal, 'img'); img.src = '../logo.webp'; img.alt = '';
@@ -381,11 +381,12 @@ function redraw(d, key) {
   if (Array.prototype.some.call(main.querySelectorAll('textarea'), function (t) { return t.value; })) return;
   var nav = document.getElementById('nav');
   var at = Array.prototype.indexOf.call(nav.querySelectorAll('button'), nav.querySelector('button.on'));
-  var name = who ? who.value : '', y = window.scrollY;
+  var name = who.value, typing = document.activeElement === who, y = window.scrollY;
   render(d, key);
   var button = nav.querySelectorAll('button')[at];
   if (button) button.click();
   who.value = name;
+  if (typing) who.focus();
   window.scrollTo(0, y);
 }
 function load() {

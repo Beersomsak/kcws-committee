@@ -118,7 +118,7 @@ button.std small{opacity:.92;font-size:12.5px}
 @keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.popcard{animation:none}}
 @media print{.pop{display:none!important}}
-.wait{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
+.waitbox{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,22,59,.55)}
 .waitcard{background:#fff;border-radius:18px;border-top:4px solid #c99a2e;padding:24px 30px;min-width:240px;max-width:100%;text-align:center;display:grid;gap:6px;justify-items:center;font-size:17px;color:#0b2a66;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .waitcard small{color:#5d6b85;font-size:14px}
 .seal{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:4px}
@@ -326,7 +326,13 @@ function myWork(card, item) {
   });
 }
 
+// Any hand-in marks the indicator as submitted again, so while it is still returned, whatever waits here was
+// sent before the admin asked for a correction.
 function statusOf(ind, item) {
+  var s = itemStatus(ind, item);
+  return ind.returned && s[1] === 'wait' ? ['ต้องแก้ไขและส่งใหม่', 'redo'] : s;
+}
+function itemStatus(ind, item) {
   if (!item.sent && !(item.review && item.review.status)) return ['ยังไม่ส่ง', ''];
   var files = item.files === undefined ? item.sent : item.files;
   // The admin's readiness for this item wins; only what happened after it counts.
@@ -356,13 +362,8 @@ function sendForm(card, ind, item) {
   files.type = 'file'; files.multiple = true; files.accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx';
   el(box, 'div', 'm', 'ห้ามแนบข้อมูลรายบุคคลของนักเรียน');
   var btn = el(box, 'button', 'wide gold', 'ส่ง');
-  var note = el(box, 'div', 'm');
-  // Progress stays under the button; results and mistakes go to the popup.
-  function say(msg, cls) {
-    if (cls === 'bad') { note.textContent = ''; pop.bad(msg); }
-    else if (cls === 'ok') { note.textContent = ''; pop.ok(msg); }
-    else { note.textContent = msg; note.className = 'm'; }
-  }
+  // Results and mistakes go to the popup.
+  function say(msg, cls) { if (cls === 'bad') pop.bad(msg); else pop.ok(msg); }
   // Kept across a retry, so the files of one hand-in stay together.
   var sentSome = false;
   btn.onclick = function () {
@@ -371,19 +372,26 @@ function sendForm(card, ind, item) {
     if (list.some(function (f) { return f.size > 10 * 1024 * 1024; })) return say('มีไฟล์ใหญ่เกิน 10 MB', 'bad');
     var total = list.length || 1, done = 0;
     btn.disabled = true;
+    // Covers the page until the fresh list is in: typing in another form would be lost by the redraw,
+    // and the picked name must not change between two files.
+    var wait = waitBox(main, 'กำลังส่งงาน');
+    btn.blur();
     // One file per request. The note goes with the first one only.
     (list.length ? list : [null]).reduce(function (chain, file) {
       return chain.then(function () {
-        say('กำลังส่ง ' + (done + 1) + '/' + total + ' ...');
+        wait.querySelector('small').textContent = 'ส่งแล้ว ' + done + ' จาก ' + total + ' รายการ อย่าปิดหน้านี้';
         return (file ? readFile(file) : Promise.resolve('')).then(function (data) {
           return call('teacherSend', [key, { indicator: ind.id, item: item.key, name: me, text: done ? '' : text.value, file: file ? file.name : '', more: sentSome || done > 0 }, data]);
         }).then(function () { done++; sentSome = true; });
       });
     }, Promise.resolve()).then(function () {
       sentSome = false;
+      wait.querySelector('b').textContent = 'กำลังโหลดข้อมูล';
+      wait.querySelector('small').textContent = 'รอสักครู่';
       say('ส่งแล้ว: ' + ind.id + ' ' + item.text, 'ok');
       load('✔ ส่งแล้ว: ' + ind.id + ' ' + item.text);
     }).catch(function (e) {
+      wait.remove();
       var why = e.server ? e.message : 'ตรวจอินเทอร์เน็ตแล้วลองใหม่';
       // Keep only what was not sent, so pressing again does not send a file twice.
       if (done) { text.value = ''; var left = new DataTransfer(); list.slice(done).forEach(function (f) { left.items.add(f); }); files.files = left.files; }
@@ -414,19 +422,21 @@ function icon(parent, name) {
   return parent.appendChild(span.firstChild);
 }
 
-// No menu until someone is signed in.
 // The loading popup: school crest inside a turning gold ring. Put inside `main`, so clearing main removes it.
-function waitBox(parent) {
-  var card = el(el(parent, 'div', 'wait'), 'div', 'waitcard');
+function waitBox(parent, title) {
+  var box = el(parent, 'div', 'waitbox');
+  var card = el(box, 'div', 'waitcard');
   card.setAttribute('role', 'status');
   var seal = el(card, 'span', 'seal');
   var img = el(seal, 'img'); img.src = '../logo.webp'; img.alt = '';
   el(seal, 'i');
-  el(card, 'b', '', 'กำลังโหลดข้อมูล');
+  el(card, 'b', '', title || 'กำลังโหลดข้อมูล');
   el(card, 'small', '', 'รอสักครู่');
   var dots = el(card, 'span', 'dots');
   el(dots, 'em'); el(dots, 'em'); el(dots, 'em');
+  return box;
 }
+// No menu until someone is signed in.
 function bare() {
   document.getElementById('app').className = 'app out';
 }
@@ -641,7 +651,7 @@ function showStandard(n) {
 // The send tab of the picked teacher: what still needs their work comes first, the rest is folded away.
 function todoOf(ind, item) {
   var s = statusOf(ind, item)[1];
-  if (s === 'redo' || (ind.returned && s !== 'done' && s !== 'wait')) return 'redo';
+  if (s === 'redo' || (ind.returned && !s)) return 'redo';
   return s ? 'rest' : 'new';
 }
 function showMine() {

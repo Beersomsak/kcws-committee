@@ -2200,11 +2200,11 @@ function setupMode(on) {
   document.getElementById('pw').hidden = on;
   document.getElementById('new1').hidden = document.getElementById('new2').hidden = !on;
   document.querySelector('#login h1').textContent = on ? 'ตั้งรหัสผ่าน' : 'เข้าสู่ระบบ';
-  document.querySelector('#login button').textContent = on ? 'บันทึกรหัสผ่าน' : 'เข้าสู่ระบบ';
+  document.querySelector('#login .btn').textContent = on ? 'บันทึกรหัสผ่าน' : 'เข้าสู่ระบบ';
 }
 document.querySelector('#login form').onsubmit = function (ev) {
   ev.preventDefault();
-  var f = ev.target, b = f.querySelector('button'), err = f.querySelector('.err'), call;
+  var f = ev.target, b = f.querySelector('.btn'), err = f.querySelector('.err'), call;
   if (setupToken) {
     if (f.new1.value.length < 12) return showLogin('รหัสผ่านต้องยาวอย่างน้อย 12 ตัว');
     if (f.new1.value !== f.new2.value) return showLogin('รหัสสองช่องไม่ตรงกัน');
