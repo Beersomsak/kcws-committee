@@ -368,21 +368,50 @@ function render(d, key) {
   home.href = '../';
   go(0);
 }
+// The last data is kept on this device, so the page shows at once and is replaced when the fresh copy differs.
+var STORE = 'evalCache1';
+function stored() {
+  try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; }
+}
+function keep(value) {
+  try { if (value) localStorage.setItem(STORE, JSON.stringify(value)); else localStorage.removeItem(STORE); } catch (e) {}
+}
+// Same page, place and name after new data arrives. Skipped while a suggestion is half typed.
+function redraw(d, key) {
+  if (Array.prototype.some.call(main.querySelectorAll('textarea'), function (t) { return t.value; })) return;
+  var nav = document.getElementById('nav');
+  var at = Array.prototype.indexOf.call(nav.querySelectorAll('button'), nav.querySelector('button.on'));
+  var name = who ? who.value : '', y = window.scrollY;
+  render(d, key);
+  var button = nav.querySelectorAll('button')[at];
+  if (button) button.click();
+  who.value = name;
+  window.scrollTo(0, y);
+}
 function load() {
   var mine = ++run;
   var key = new URLSearchParams(location.hash.slice(1)).get('k');
-  if (!key) return openUp();
-  loading();
+  var old = stored();
+  if (!key) return old && old.k ? location.replace('#k=' + old.k) : openUp();
+  var shown = false;
+  if (old && old.k === key) {
+    try { render(old.d, key); shown = true; } catch (e) { keep(null); old = null; }
+  }
+  if (!shown) loading();
   fetch(API + '?format=json&k=' + encodeURIComponent(key))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) {
       if (mine !== run) return;
-      if (d.error || !d.standards) return openUp(key);
-      render(d, key);
+      if (d.error || !d.standards) { keep(null); return openUp(key); }
+      var same = shown && JSON.stringify(d) === JSON.stringify(old.d);
+      keep({ k: key, d: d });
+      if (!shown) render(d, key);
+      else if (!same) redraw(d, key);
     })
     .catch(function () {
       if (mine !== run) return;
-      message('เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true);
+      if (shown) pop.bad('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลที่จำไว้ในเครื่อง');
+      else message('เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', true);
     });
 }
 addEventListener('hashchange', load);
