@@ -282,13 +282,34 @@
     th { background: #fff; color: #000; }
   }
 
-  #login { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(160deg, #0b2a66, #051a3f); overflow: auto; }
+  /* Same header, card and footer as the home page. */
+  #login { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; padding: 28px 16px 22px; background: linear-gradient(160deg, #0b2a66, #051a3f); overflow: auto; }
   #login[hidden], #login [hidden] { display: none; }
-  #login form { background: #fff; border-radius: 18px; border-top: 4px solid #e0a526; padding: 26px 24px; width: 100%; max-width: 360px; display: grid; gap: 14px; }
-  #login img { width: 96px; margin: 0 auto; }
-  #login h1 { margin: 0; text-align: center; font-size: 22px; color: #0b2a66; }
-  #login p { margin: 0; text-align: center; font-size: 14px; }
-  #login .err { color: #9b2323; min-height: 1.4em; }
+  /* Auto margins centre the page, and unlike justify-content they keep the top reachable on short screens. */
+  #login .brand { margin: auto 0 24px; color: #fff; text-align: center; }
+  #login .crest { display: inline-grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 0 0 6px #f2c95c, 0 10px 30px rgba(0,0,0,.35); }
+  #login .crest img { width: 86px; height: auto; }
+  #login h1 { margin: 20px 0 0; font: 600 24px/1.5 "Noto Serif Thai", serif; color: #fff; }
+  #login h1 span { display: block; font-size: 18px; font-weight: 500; color: #f2c95c; }
+  #login .school { margin: 10px auto 0; padding-top: 9px; max-width: 320px; border-top: 1px solid rgba(242,201,92,.4); color: #dce7fa; font-size: 17px; }
+  #login form { background: #fff; border-radius: 18px; border-top: 4px solid #e0a526; box-shadow: 0 14px 40px rgba(0,0,0,.3); padding: 22px 26px 16px; width: 100%; max-width: 440px; display: grid; gap: 16px; }
+  #login .top { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #dbe4f3; }
+  #login .top > span { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #e7ae3c, #a87512); }
+  #login .top svg { width: 24px; height: 24px; }
+  #login h2 { margin: 0; padding: 0; border: 0; font: 600 20px/1.4 "Noto Serif Thai", serif; color: #071d4a; }
+  #login .top small { display: block; font-size: 14px; color: #5d6b85; }
+  #login svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  #login .f { margin: 0; }
+  #login .fi { position: relative; display: block; }
+  #login .fi > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: #5d6b85; pointer-events: none; }
+  #login .fi input { min-height: 46px; padding-left: 43px; }
+  #login .btn { width: 100%; min-height: 48px; justify-content: center; font-size: 17px; }
+  #login .err { margin: 0; padding: 9px 12px; border-radius: 10px; background: #fbe4e4; color: #9b2323; font-size: 14.5px; }
+  #login .err:empty { display: none; }
+  #login .back { justify-self: center; padding: 8px 14px; font-size: 14.5px; color: #123a7a; text-decoration: none; }
+  #login .back:hover { text-decoration: underline; }
+  #login footer { margin: 24px 0 auto; text-align: center; font-size: 13.5px; color: rgba(220,231,250,.75); }
+  @media (max-width: 520px) { #login .crest { width: 96px; height: 96px; } #login .crest img { width: 73px; } #login h1 { font-size: 20px; } #login h1 span { font-size: 16.5px; } #login form { padding: 18px 18px 12px; } }
   .pwbox { position: relative; }
   .pwbox input { padding-right: 52px; }
   .pwbox button { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 46px; height: 42px; border: 0; background: none; color: #5d6b85; cursor: pointer; display: grid; place-items: center; }
@@ -328,17 +349,22 @@
 <div id="tabbar" class="no-print"></div>
 
 <div id="login">
+  <div class="brand">
+    <div class="crest"><img alt="ตราโรงเรียนกุดชุมวิทยาคม" src="../logo.webp"></div>
+    <h1>ระบบเตรียมรับการประเมินคุณภาพภายนอก<span>สมศ. รอบ 5</span></h1>
+    <div class="school">โรงเรียนกุดชุมวิทยาคม</div>
+  </div>
   <form>
-    <img alt="ตราโรงเรียนกุดชุมวิทยาคม" src="../logo.webp">
-    <h1>เข้าสู่ระบบ</h1>
-    <label class="f">ชื่อผู้ใช้<input name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-    <label class="f" id="pw">รหัสผ่าน<span class="pwbox"><input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
-    <label class="f" id="new1" hidden>ตั้งรหัสผ่านใหม่ (12 ตัวขึ้นไป)<span class="pwbox"><input name="new1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
-    <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<span class="pwbox"><input name="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <div class="top"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><h2>เข้าสู่ระบบ</h2><small>ส่วนผู้ดูแลระบบ</small></div></div>
+    <label class="f">ชื่อผู้ใช้<span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><input name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></span></label>
+    <label class="f" id="pw">รหัสผ่าน<span class="pwbox fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <label class="f" id="new1" hidden>ตั้งรหัสผ่านใหม่ (12 ตัวขึ้นไป)<span class="pwbox fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><input name="new1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <label class="f" id="new2" hidden>พิมพ์รหัสผ่านใหม่อีกครั้ง<span class="pwbox fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><input name="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" aria-label="แสดงรหัสผ่าน" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
     <p class="err" role="alert"></p>
     <button class="btn gold">เข้าสู่ระบบ</button>
-    <p><a href="../">← หน้าแรก</a></p>
+    <a class="back" href="../">← กลับหน้าแรก</a>
   </form>
+  <footer>งานประกันคุณภาพการศึกษา โรงเรียนกุดชุมวิทยาคม</footer>
 </div>
 <div id="busy" role="status" aria-live="polite" hidden><div><span class="seal"><img src="../logo.webp" alt=""><i></i></span><b></b><small></small><span class="dots"><em></em><em></em><em></em></span></div></div>
 <script>
@@ -2199,7 +2225,7 @@ var setupToken = '';
 function setupMode(on) {
   document.getElementById('pw').hidden = on;
   document.getElementById('new1').hidden = document.getElementById('new2').hidden = !on;
-  document.querySelector('#login h1').textContent = on ? 'ตั้งรหัสผ่าน' : 'เข้าสู่ระบบ';
+  document.querySelector('#login h2').textContent = on ? 'ตั้งรหัสผ่าน' : 'เข้าสู่ระบบ';
   document.querySelector('#login .btn').textContent = on ? 'บันทึกรหัสผ่าน' : 'เข้าสู่ระบบ';
 }
 document.querySelector('#login form').onsubmit = function (ev) {
