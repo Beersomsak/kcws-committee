@@ -45,8 +45,35 @@ input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visib
 .panel>.hd h2,.panel>.hd span.t{margin:0;font:600 16.5px/1.45 "Noto Serif Thai",serif;color:#fff}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 @media(max-width:600px){.wrap{padding:10px 10px 32px}header.top{padding:12px;gap:10px}header.top img{width:44px;height:44px}header.top h1{font-size:17.5px}header.top small{display:none}}
-.login{max-width:420px;margin:24px auto;border-top:4px solid #e0a526;border-radius:18px}
-.login h2{margin:0;font:600 20px "Noto Serif Thai",serif;color:var(--navy-d)}
+/* The password page: same header, card and footer as the home page and the admin sign-in. */
+.app.sign{background:linear-gradient(160deg,#0b2a66,#051a3f)}
+.app.sign .wrap{display:flex;flex-direction:column;max-width:none;padding:28px 16px 22px}
+.app.sign header.top{display:none}
+.app.sign main{margin:auto 0 0}
+.app.sign footer{margin:24px 0 auto;color:rgba(220,231,250,.75);font-size:13.5px}
+.hero{margin-bottom:24px;text-align:center;color:#fff}
+.crest{display:inline-grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.12),0 0 0 6px var(--gold-b),0 10px 30px rgba(0,0,0,.35)}
+.crest img{width:86px;height:auto}
+.hero h1{margin:20px 0 0;font:600 24px/1.5 "Noto Serif Thai",serif}
+.hero h1 span{display:block;font-size:18px;font-weight:500;color:var(--gold-b)}
+.school{margin:10px auto 0;padding-top:9px;max-width:320px;border-top:1px solid rgba(242,201,92,.4);color:#dce7fa;font-size:17px}
+.login{display:grid;gap:16px;max-width:440px;margin:0 auto;padding:22px 26px 16px;border:0;border-top:4px solid #e0a526;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.login .head{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.login .head>span{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;color:#fff}
+.login svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.login h2{margin:0;font:600 20px/1.4 "Noto Serif Thai",serif;color:var(--navy-d)}
+.login .head small{display:block;font-size:14px;color:var(--muted)}
+.login label{margin:0;font-size:14px;font-weight:400;color:var(--muted)}
+.login .fi{position:relative;display:block;margin-top:4px}
+.login .fi>svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.login .fi input{margin:0;min-height:46px;padding:8px 52px 8px 43px}
+.login .fi button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:46px;height:42px;margin:0;padding:0;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.login .wide{margin:0;min-height:48px;font-size:17px}
+.login .err{padding:9px 12px;border-radius:10px;background:var(--bad-l);color:var(--bad);font-size:14.5px}
+.login .err:empty{display:none}
+.login .back{justify-self:center;padding:8px 14px;font-size:14.5px;color:var(--navy);text-decoration:none}
+.login .back:hover{text-decoration:underline}
+@media(max-width:520px){.crest{width:96px;height:96px}.crest img{width:73px}.hero h1{font-size:20px}.hero h1 span{font-size:16.5px}.login{padding:18px 18px 12px}}
 label{display:block;font-weight:600;margin-top:12px;color:var(--navy-d)}
 button.wide{width:100%;padding:10px}
 button.ghost{background:#fff;color:var(--navy)}
@@ -288,21 +315,45 @@ function readFile(file) {
 function askPassword(why) {
   bare();
   main.textContent = '';
+  document.getElementById('app').className = 'app out sign';
+  var hero = el(main, 'div', 'hero');
+  var img = el(el(hero, 'div', 'crest'), 'img');
+  img.src = '../logo.webp'; img.alt = 'ตราโรงเรียนกุดชุมวิทยาคม';
+  el(el(hero, 'h1', '', 'ระบบเตรียมรับการประเมินคุณภาพภายนอก'), 'span', '', 'สมศ. รอบ 5');
+  el(hero, 'div', 'school', 'โรงเรียนกุดชุมวิทยาคม');
   var f = el(main, 'form', 'c login');
-  el(f, 'h2', '', 'เข้าสู่ระบบครูผู้รับผิดชอบ');
-  el(f, 'div', 'm', 'ใช้รหัสผ่านครูที่ได้รับจากผู้ดูแลระบบ');
-  var l = el(f, 'label', '', 'รหัสผ่านครู');
-  l.style.marginTop = '14px';
-  var input = el(l, 'input');
+  var head = el(f, 'div', 'head');
+  icon(el(head, 'span', 'c-green'), 'send');
+  var title = el(head, 'div');
+  el(title, 'h2', '', 'เข้าสู่ระบบ');
+  el(title, 'small', '', 'ส่วนครูผู้รับผิดชอบ');
+  var l = el(f, 'label', '', 'รหัสผ่านครู (ได้รับจากผู้ดูแลระบบ)');
+  var field = el(l, 'span', 'fi');
+  icon(field, 'lock');
+  var input = el(field, 'input');
   input.type = 'password'; input.autocomplete = 'off';
+  var eye = el(field, 'button');
+  eye.type = 'button';
+  function show(on) {
+    input.type = on ? 'text' : 'password';
+    eye.textContent = '';
+    icon(eye, on ? 'shut' : 'eye');
+    eye.setAttribute('aria-label', on ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+  }
+  show(false);
+  eye.onclick = function () { show(input.type === 'password'); };
+  var note = el(f, 'div', 'err', why || '');
+  note.setAttribute('role', 'alert');
   var b = el(f, 'button', 'wide gold', 'เข้าสู่ระบบ');
-  var note = el(f, 'div', 'bad', why || '');
+  var back = el(f, 'a', 'back', '← กลับหน้าแรก');
+  back.href = '../';
   f.onsubmit = function (e) {
     e.preventDefault();
-    if (!input.value.trim()) return;
+    if (!input.value.trim()) { note.textContent = 'ใส่รหัสผ่านครู'; return; }
     b.disabled = true; note.textContent = '';
+    var wait = waitBox(main, 'กำลังเข้าสู่ระบบ');
     call('teacherLogin', [input.value]).then(function (r) { location.hash = 't=' + r.t; })
-      .catch(function (err) { pop.bad(err.server ? err.message : 'เชื่อมต่อไม่ได้ ลองใหม่'); b.disabled = false; });
+      .catch(function (err) { wait.remove(); note.textContent = err.server ? err.message : 'เชื่อมต่อไม่ได้ ลองใหม่'; b.disabled = false; });
   };
 }
 
@@ -407,6 +458,10 @@ var data = null;
 var pages = {};
 var STD = { 1: 'คุณภาพของผู้เรียน', 2: 'การบริหารและจัดการของสถานศึกษา', 3: 'การจัดการเรียนการสอนที่เน้นผู้เรียนเป็นสำคัญ' };
 var ICON = {
+  send: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  shut: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
   medal: '<circle cx="12" cy="9" r="6"/><path d="M9 14l-2 7 5-3 5 3-2-7"/>',
