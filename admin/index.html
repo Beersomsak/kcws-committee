@@ -1479,28 +1479,24 @@ function olderSent(row) {
   });
 }
 
-// The subfolder whose name matches the evidence item, ignoring its leading number; '' when none is clear.
-function guessFolder(folders, text) {
-  var norm = function (s) { return String(s || '').replace(/^[\d.\s]+/, '').replace(/\s+/g, ''); };
-  var want = norm(text);
-  if (!want) return '';
-  var named = folders.map(function (f) { return { id: f.id, name: norm(f.name) }; }).filter(function (f) { return f.name; });
-  var hit = named.filter(function (f) { return f.name === want; });
-  if (!hit.length) hit = named.filter(function (f) { return f.name.indexOf(want) >= 0 || want.indexOf(f.name) >= 0; });
-  return hit.length === 1 ? hit[0].id : '';
+// Subfolder the server uses when no other is picked. Must match itemFolder_ in TeacherApi.gs.
+function itemFolder(r) {
+  var keys = RUBRIC[r.indicator].ev.map(function (t) { return checkKey('e', t); }), i = keys.indexOf(r.item);
+  if (i >= 0) return ('0' + (i + 1)).slice(-2) + ' ' + RUBRIC[r.indicator].ev[i];
+  return r.title ? 'เพิ่มเติม - ' + r.title : '';
 }
 
 // Moving a file is what shows it to evaluators, so it takes a second press.
 function approveControl(r) {
   if (r.moved) return h('div', { class: 'muted' }, 'อยู่ในโฟลเดอร์หลักฐานแล้ว · ' + r.moved);
   if (!isAdmin()) return null;
+  var own = itemFolder(r);
   var folders = (((data.folders || {})[r.indicator] || {}).items || []).map(function (f) {
     return { name: f.name, id: f.url.replace(/[?#].*$/, '').split('/').pop() };
-  });
+  }).filter(function (f) { return f.name !== own; });
   var pick = h('select', { 'aria-label': 'โฟลเดอร์ปลายทาง ' + r.file },
-    h('option', { value: '' }, 'โฟลเดอร์หลักของตัวชี้วัด ' + r.indicator),
+    h('option', { value: '' }, own || 'โฟลเดอร์หลักของตัวชี้วัด ' + r.indicator),
     folders.map(function (f) { return h('option', { value: f.id }, f.name); }));
-  pick.value = guessFolder(folders, evItems(r.indicator).filter(function (t) { return checkKey('e', t) === r.item; })[0]);
   var older = olderSent(r), buttons = [];
   function button(label, sure, replace) {
     var btn = h('button', { class: 'btn no-print', onclick: function () {
