@@ -84,6 +84,10 @@ button.ghost{background:#fff;color:var(--navy)}
 .it .t{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .it .form{margin-top:12px;padding:14px;background:#f5f8fe;border:1px solid var(--line);border-radius:12px}
 details.more{margin-top:24px}
+.req{margin:12px 18px;border:1px solid #ead9ae;background:#fdf9ee;border-radius:12px}
+.req>summary{cursor:pointer;padding:10px 14px;font-weight:600;color:var(--navy-d)}
+.req ul{margin:0;padding:0 16px 12px 34px}
+.req li{margin:4px 0;overflow-wrap:anywhere}
 details.more>summary{cursor:pointer;font-weight:600;color:var(--navy);padding:12px 18px;background:#fff;border:1px dashed #b7c8e6;border-radius:16px}
 .dash{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:14px}.dash .panel{margin:0}
 .panel>.in{padding:14px 18px}
@@ -408,10 +412,16 @@ function itemStatus(ind, item) {
   return ['ส่งไฟล์ ' + files + ' รายการ รอตรวจ' + (item.approved ? ' (ผ่าน ' + item.approved + ')' : ''), 'wait'];
 }
 
-// The hand-in form opens under its item, one at a time.
+// The hand-in form opens under its item, one at a time. Without an item it asks for the name of a new topic.
 function sendForm(card, ind, item) {
-  var box = el(card, 'div', 'form');
-  var l = el(box, 'label', '', 'รายละเอียด');
+  var box = el(card, 'div', 'form'), title = null, l;
+  if (!item) {
+    l = el(box, 'label', '', 'ชื่อหัวข้อที่เพิ่ม');
+    title = el(l, 'input');
+    title.type = 'text'; title.maxLength = 150; title.placeholder = 'เช่น รายงานผลโครงการค่ายวิชาการ';
+    el(box, 'div', 'm', 'กรรมการจะเห็นชื่อหัวข้อนี้เมื่อไฟล์ผ่านการตรวจ ห้ามใส่ชื่อนักเรียน');
+  }
+  l = el(box, 'label', '', 'รายละเอียด');
   var text = el(l, 'textarea');
   text.rows = 3; text.maxLength = 2000;
   l = el(box, 'label', '', 'ไฟล์ (เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 10 MB)');
@@ -425,6 +435,8 @@ function sendForm(card, ind, item) {
   var sentSome = false;
   btn.onclick = function () {
     var list = Array.prototype.slice.call(files.files);
+    var name = item ? item.text : title.value.trim();
+    if (!name) return say('พิมพ์ชื่อหัวข้อที่เพิ่ม', 'bad');
     if (!list.length && !text.value.trim()) return say('พิมพ์รายละเอียด หรือแนบไฟล์', 'bad');
     if (list.some(function (f) { return f.size > 10 * 1024 * 1024; })) return say('มีไฟล์ใหญ่เกิน 10 MB', 'bad');
     var total = list.length || 1, done = 0;
@@ -438,15 +450,15 @@ function sendForm(card, ind, item) {
       return chain.then(function () {
         wait.querySelector('small').textContent = 'ส่งแล้ว ' + done + ' จาก ' + total + ' รายการ อย่าปิดหน้านี้';
         return (file ? readFile(file) : Promise.resolve('')).then(function (data) {
-          return call('teacherSend', [key, { indicator: ind.id, item: item.key, name: me, text: done ? '' : text.value, file: file ? file.name : '', more: sentSome || done > 0 }, data]);
+          return call('teacherSend', [key, { indicator: ind.id, item: item ? item.key : '', title: item ? '' : name, name: me, text: done ? '' : text.value, file: file ? file.name : '', more: sentSome || done > 0 }, data]);
         }).then(function () { done++; sentSome = true; });
       });
     }, Promise.resolve()).then(function () {
       sentSome = false;
       wait.querySelector('b').textContent = 'กำลังโหลดข้อมูล';
       wait.querySelector('small').textContent = 'รอสักครู่';
-      say('ส่งแล้ว: ' + ind.id + ' ' + item.text, 'ok');
-      load('✔ ส่งแล้ว: ' + ind.id + ' ' + item.text);
+      say('ส่งแล้ว: ' + ind.id + ' ' + name, 'ok');
+      load('✔ ส่งแล้ว: ' + ind.id + ' ' + name);
     }).catch(function (e) {
       wait.remove();
       var why = e.server ? e.message : 'ตรวจอินเทอร์เน็ตแล้วลองใหม่';
@@ -568,27 +580,38 @@ function itemCard(parent, ind, item, canSend) {
     var box = el(c, 'div', 'rv' + (s[1] === 'redo' ? ' redo' : ''));
     el(box, 'b', '', 'ผลการตรวจจากผู้ดูแลระบบ' + (r.at ? ' · ' + thaiTime(r.at) : ''));
     if (r.gap) { el(box, 'small', '', 'ข้อเสนอแนะเพิ่มเติม'); el(box, 'div', '', r.gap); }
-    if (r.result) { el(box, 'small', '', 'ผลการตรวจหลักฐาน'); el(box, 'div', '', r.result); }
   }
   if (!canSend) return;
   myWork(c, item);
   var redo = s[1] === 'redo';
   var btn = el(c, 'button', item.sent && !redo ? 'ghost' : '', redo ? 'ส่งแก้ไข' : item.sent ? 'ส่งเพิ่ม' : 'ส่งงาน');
-  btn.onclick = function () {
-    if (open) { open.box.remove(); open.button.hidden = false; }
-    btn.hidden = true;
-    open = { box: sendForm(c, ind, item), button: btn };
-  };
+  btn.onclick = function () { openForm(btn, c, ind, item); };
+}
+function openForm(btn, card, ind, item) {
+  if (open) { open.box.remove(); open.button.hidden = false; }
+  btn.hidden = true;
+  open = { box: sendForm(card, ind, item), button: btn };
 }
 
-function group(parent, ind, items, canSend) {
+// What the evaluators look for in the indicator, from the สมศ. handbook.
+function criteria(parent, ind, shown) {
+  if (!ind.req || !ind.req.length) return;
+  var d = el(parent, 'details', 'req');
+  d.open = !!shown;
+  el(d, 'summary', '', 'กรรมการดูอะไรในตัวชี้วัด ' + ind.id);
+  var ul = el(d, 'ul');
+  ind.req.forEach(function (t) { el(ul, 'li', '', t); });
+}
+
+function group(parent, ind, items, canSend, showReq) {
   var box = el(parent, 'section', 'panel');
   var hd = el(box, 'div', 'hd');
   el(hd, 'span', 'code', ind.id);
   el(hd, 'h2', '', ind.name);
   if (ind.returned) el(box, 'div', 'ret', 'ผู้ดูแลระบบส่งกลับให้แก้: ' + ind.returned);
+  criteria(box, ind, showReq);
   items.forEach(function (i, n) {
-    if (i.extra && !(n && items[n - 1].extra)) el(box, 'div', 'it sub', 'รายการเพิ่มเติมตามคำสั่ง');
+    if (i.extra && !(n && items[n - 1].extra)) el(box, 'div', 'it sub', 'เอกสารเพิ่มเติมนอกเหนือจากคู่มือ');
     itemCard(box, ind, i, canSend);
   });
 }
@@ -608,6 +631,8 @@ function counts(indicators) {
   var c = { total: 0, assigned: 0, sent: 0, passed: 0 };
   indicators.forEach(function (ind) {
     ind.items.forEach(function (i) {
+      // Added topics are a bonus, not part of what the handbook asks for.
+      if (i.extra) return;
       c.total++;
       if (i.owners.length) c.assigned++;
       if (i.sent) c.sent++;
@@ -733,8 +758,8 @@ function adviceOf(indicators, name) {
     ind.items.forEach(function (i) {
       var s = statusOf(ind, i), r = i.review || {};
       if (i.owners.indexOf(name) < 0 || s[1] === 'done') return;
-      if (!ind.returned && !r.gap && !r.result && s[1] !== 'redo') return;
-      items.push({ text: i.text, status: s[0], gap: r.gap || '', result: r.result || '', at: r.at || '' });
+      if (!ind.returned && !r.gap && s[1] !== 'redo') return;
+      items.push({ text: i.text, status: s[0], gap: r.gap || '', at: r.at || '' });
     });
     if (items.length) out.push({ id: ind.id, name: ind.name, returned: ind.returned || '', items: items });
   });
@@ -748,7 +773,6 @@ function adviceText(list, name) {
     g.items.forEach(function (i, n) {
       lines.push('', (n + 1) + ') ' + i.text, 'สถานะ: ' + i.status);
       if (i.gap) lines.push('ข้อเสนอแนะ: ' + i.gap);
-      if (i.result) lines.push('ผลการตรวจหลักฐาน: ' + i.result);
     });
   });
   return lines.join('\n');
@@ -784,7 +808,6 @@ function adviceSheet(list, name) {
       el(row, 'td', '', i.status);
       var cell = el(row, 'td');
       lines(cell, 'ข้อเสนอแนะเพิ่มเติม', i.gap);
-      lines(cell, 'ผลการตรวจหลักฐาน', i.result);
       if (!cell.firstChild) cell.textContent = g.returned ? 'ดูข้อความส่งกลับด้านบน' : '-';
     });
   });
@@ -835,9 +858,10 @@ function showMine() {
   box.textContent = '';
   open = null;
   if (!me) { el(box, 'div', 'c', 'เลือกชื่อของคุณด้านบน เพื่อดูข้อที่รับผิดชอบ'); return; }
-  var found = { redo: [], 'new': [], rest: [] }, n = { redo: 0, 'new': 0, rest: 0 };
+  var found = { redo: [], 'new': [], rest: [] }, n = { redo: 0, 'new': 0, rest: 0 }, mineOf = [], seen = {};
   data.indicators.forEach(function (ind) {
     var mine = ind.items.filter(function (i) { return i.owners.indexOf(me) >= 0; });
+    if (mine.length) mineOf.push(ind);
     Object.keys(found).forEach(function (k) {
       var items = mine.filter(function (i) { return todoOf(ind, i) === k; });
       if (items.length) { found[k].push([ind, items]); n[k] += items.length; }
@@ -854,9 +878,18 @@ function showMine() {
   [['redo', 'ต้องแก้และส่งใหม่'], ['new', 'ยังไม่ส่ง']].forEach(function (x) {
     if (!found[x[0]].length) return;
     el(box, 'div', 'grp', x[1]);
-    found[x[0]].forEach(function (g) { group(box, g[0], g[1], true); });
+    found[x[0]].forEach(function (g) { group(box, g[0], g[1], true, !seen[g[0].id]); seen[g[0].id] = true; });
   });
   if (!(n.redo + n['new'])) el(box, 'div', 'c ok', 'ส่งครบแล้ว ไม่มีงานค้าง');
+  el(box, 'div', 'grp', 'เพิ่มเอกสารนอกเหนือจากคู่มือ');
+  var add = el(box, 'section', 'panel');
+  el(add, 'div', 'it m', 'มีเอกสารอื่นที่ช่วยให้ตัวชี้วัดสมบูรณ์ขึ้น ตั้งชื่อหัวข้อเองแล้วส่งได้ ไม่บังคับ');
+  mineOf.forEach(function (ind) {
+    var c = el(add, 'div', 'it');
+    el(el(c, 'div', 't'), 'div', '', ind.id + ' ' + ind.name);
+    var btn = el(c, 'button', 'ghost', 'เพิ่มหัวข้อ');
+    btn.onclick = function () { openForm(btn, c, ind, null); };
+  });
   if (!n.rest) return;
   var more = el(box, 'details', 'more');
   el(more, 'summary', '', 'ส่งแล้ว รอตรวจ / ผ่านแล้ว (' + n.rest + ')');

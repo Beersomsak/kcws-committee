@@ -225,14 +225,14 @@ function items(parent, list) {
   var ol = el(parent, 'ol');
   list.forEach(function (i, n) {
     if (i.extra && !(n && list[n - 1].extra)) {
-      el(parent, 'div', 's', 'รายการเพิ่มเติมตามคำสั่ง');
+      el(parent, 'div', 's', 'เอกสารเพิ่มเติม');
       ol = el(parent, 'ol'); ol.start = n + 1;
     }
     var li = el(ol, 'li');
     var files = i.files || [];
     if (i.urls.length === 1 && !files.length) return links(li, [{ text: i.text, url: i.urls[0] }]);
     li.appendChild(document.createTextNode(i.text));
-    var more = el(li, 'div', 'm', i.urls.length || files.length ? '' : 'ดูในโฟลเดอร์รวมด้านบน');
+    var more = el(li, 'div', 'm', i.urls.length || files.length ? '' : 'ยังไม่มีเอกสาร');
     links(more, i.urls.map(function (u, n) { return { text: 'โฟลเดอร์ ' + (n + 1), url: u }; })
       .concat(files.map(function (u, n) { return { text: 'ไฟล์ ' + (n + 1), url: u }; })));
   });
